@@ -1,0 +1,14 @@
+{
+  "models": [
+    {
+      "id": "deepseek-chat",
+      "label": "DeepSeek Chat",
+      "description": "General conversation model"
+    },
+    {
+      "id": "deepseek-reasoner",
+      "label": "DeepSeek Reasoner",
+      "description": "Reasoning-focused model"
+    }
+  ]
+}

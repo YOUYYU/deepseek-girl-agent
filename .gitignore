@@ -1,0 +1,34 @@
+# Node / pnpm
+node_modules/
+.pnpm-store/
+dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Python / uv
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+backend/.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Test and tool output
+coverage/
+playwright-report/
+test-results/
+.omo/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
