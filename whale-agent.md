@@ -3,9 +3,9 @@
 ## TL;DR (For humans)
 <!-- Fill this LAST, after the detailed plan below is written, so it summarizes the REAL plan. -->
 
-**What you'll get:** 一个可公开访问的浏览器技术演示：女仆鲸鱼娘会呼吸、眨眼、追踪鼠标，说话时漫画对话框逐字出现，并播放 8-bit 方波音效。用户自带 DeepSeek API Key，并从服务端白名单中选择模型；她能搜索网页、查天气、计算、翻译，并检索海洋知识。角色明确标注为虚构创作，与现实人物无关。
+**What you'll get:** 一个可公开访问的浏览器技术演示：女仆鲸鱼娘会呼吸、眨眼、追踪鼠标，说话时漫画对话框逐字出现，并播放 8-bit 方波音效。用户自带 DeepSeek API Key，并从服务端白名单中选择模型；她能搜索网页、查天气、计算、翻译，并对外部资料给出来源。角色明确标注为虚构创作，与现实人物无关。
 
-**Why this approach:** 前端用 PixiJS 分层精灵而不用 Live2D SDK；后端用 FastAPI + LangChain create_agent，使用 PostgreSQL、Redis、pgvector 和持久化 LangGraph checkpoint 支撑多用户部署。搜索使用自建 SearXNG，天气使用 Open-Meteo，避免服务端付费 API；文字音效用 Web Audio API 纯前端生成。全栈 Docker Compose 可本地和单机公开部署。
+**Why this approach:** 前端用 PixiJS 分层精灵而不用 Live2D SDK；后端用 FastAPI + LangChain create_agent，使用 PostgreSQL、Redis 和持久化 LangGraph checkpoint 支撑多用户部署。搜索使用自建 SearXNG，天气使用 Open-Meteo，避免服务端付费 API；文字音效用 Web Audio API 纯前端生成。不运行本地模型或向量数据库，全栈 Docker Compose 可本地和单机公开部署。
 
 **What it will NOT do:** 没有真实 TTS 语音、语音输入、图片识别、3D 形象、手机端、OAuth 社交登录、多线程聊天、支付/账单系统或服务端代付的付费工具 API。
 
@@ -14,7 +14,7 @@
 **Confirmed decisions:**
 - 开放注册的技术演示，使用 username/password、不收集邮箱；启用 IP/用户限流、消息额度和账号/历史删除
 - 用户自带 DeepSeek Key；模型只能从服务端白名单选择，服务端不替用户承担 DeepSeek 费用
-- PostgreSQL + Redis + pgvector；中文嵌入使用 `BAAI/bge-small-zh-v1.5`
+- PostgreSQL + Redis；不运行本地模型或向量数据库
 - 搜索使用自建 SearXNG，天气使用 Open-Meteo；外部工具失败时返回可理解的降级提示
 - refresh token 使用 HttpOnly Cookie，并在数据库中轮换/撤销；access token 仅保存在前端内存
 - SSE 断线由用户点击重试；每条请求带幂等 ID，禁止重复写入或重复调用模型
@@ -24,7 +24,7 @@
 
 ---
 
-> TL;DR (machine): Large, 43 todos, 6 waves. React+Vite+PixiJS avatar + FastAPI+LangChain backend, PostgreSQL/Redis/pgvector, BYOK DeepSeek, SearXNG/Open-Meteo, Docker Compose, MIT license.
+> TL;DR (machine): Large, 43 todos, 6 waves. React+Vite+PixiJS avatar + FastAPI+LangChain backend, PostgreSQL/Redis, BYOK DeepSeek, SearXNG/Open-Meteo, Docker Compose, MIT license.
 
 ## Scope
 ### Must have
@@ -33,9 +33,9 @@
 - Web Audio API 方波 blip 文字音效（每字一声，音高随机，标点停顿）
 - 音效静音/音量控制与 `prefers-reduced-motion` 降低动画模式（仅保存非敏感 UI 偏好）
 - FastAPI + SSE 流式聊天接口（token-by-token）
-- LangChain create_agent + 用户自选 DeepSeek 模型 + 工具调用 + RAG + 持久化对话记忆
+- LangChain create_agent + 用户自选 DeepSeek 模型 + 工具调用 + 持久化对话记忆
 - 工具：自建 SearXNG 搜索、Open-Meteo 天气、内置计算器、时间日期（翻译由 LLM 原生支持）
-- RAG 知识库：海洋/鲸鱼知识（pgvector + 中文嵌入模型）
+- 外部工具结果标准化、来源引用和不可信内容隔离
 - 女仆鲸鱼娘 system prompt（梁文峰女儿的虚构人设）
 - JWT 认证（注册/登录/刷新）+ HttpOnly refresh cookie + 加密 API Key 管理
 - 单条持续对话（一个 thread per user）
@@ -76,7 +76,7 @@
 |------|---------|-----------|----------------|
 | W1 | 项目脚手架 | 6 | 立即 |
 | W2 | 后端核心 API + 认证 | 7 | W1 完成 |
-| W3 | LangChain 智能体 | 8 | 工具/RAG 可在 todo 3 后开始；Agent 集成等 todo 7-13 |
+| W3 | LangChain 智能体 | 8 | 工具层可在 todo 3 后开始；Agent 集成等 todo 7-13 |
 | W4 | PixiJS 前端核心 | 10 | W1 完成 + API 合约已定义（无需等 W2 全部完成） |
 | W5 | 音效引擎 + SSE 联调 | 6 | W2 SSE 端点(todo 12) + W3 Agent(todo 18) + W4 基础组件(todo 25-30) |
 | W6 | 集成 + 开源收尾 | 6 | W1-W5 全部完成 |
@@ -128,15 +128,15 @@
   Commit: Y | feat(frontend): scaffold Vite + React 19 + PixiJS 8 + Tailwind 4 project
 
 - [ ] 3. 初始化后端项目：FastAPI + uv + ruff + SQLAlchemy + PostgreSQL/Redis
-  What to do / Must NOT do: 在 backend/ 下 `uv init` 创建 Python 项目。pyproject.toml 声明 Python>=3.12，运行依赖包括 fastapi、uvicorn[standard]、sqlalchemy[asyncio]、asyncpg、psycopg[binary,pool]、alembic、redis、fastapi-limiter、pyjwt[crypto]、pwdlib[argon2]、cryptography、pydantic-settings、langchain、langchain-openai、langchain-postgres、langchain-huggingface、langchain-text-splitters、sentence-transformers、langgraph、langgraph-checkpoint-postgres、pgvector、httpx；dev group 包含 ruff、pytest、pytest-asyncio、testcontainers。创建 app/ 包和 config，读取数据库、Redis、Secret、模型白名单、`MODEL_CATALOG_PATH` 及额度配置。MUST NOT 用 Poetry/pip、进程内限流或本地 SQLite/Chroma 作为公开部署核心。
+  What to do / Must NOT do: 在 backend/ 下 `uv init` 创建 Python 项目。pyproject.toml 声明 Python>=3.12，运行依赖包括 fastapi、uvicorn[standard]、sqlalchemy[asyncio]、asyncpg、psycopg[binary,pool]、alembic、redis、fastapi-limiter、pyjwt[crypto]、pwdlib[argon2]、cryptography、pydantic-settings、langchain、langchain-openai、langgraph、langgraph-checkpoint-postgres、httpx；dev group 包含 ruff、pytest、pytest-asyncio、testcontainers。创建 app/ 包和 config，读取数据库、Redis、Secret、模型白名单、`MODEL_CATALOG_PATH` 及额度配置。MUST NOT 用 Poetry/pip、进程内限流、本地模型、向量数据库或 SQLite 作为公开部署核心。
   Parallelization: Wave 1，完成 todo 1 后与 todo 2,5,6 并行 | Blocked by: todo 1 | Blocks: W2
   References: FastAPI, uv, SQLAlchemy asyncio, Alembic official docs
-  Acceptance criteria: `uv lock && uv sync --frozen` 成功；import smoke 覆盖 create_agent、AsyncPostgresSaver、PGVector、HuggingFaceEmbeddings 和选定 middleware；配置拒绝短 SECRET_KEY、非法 FERNET_KEY、空模型白名单和非法额度；health 检查 PostgreSQL/Redis
+  Acceptance criteria: `uv lock && uv sync --frozen` 成功；import smoke 覆盖 create_agent、ChatOpenAI、AsyncPostgresSaver 和选定 middleware；配置拒绝短 SECRET_KEY、非法 FERNET_KEY、空模型白名单和非法额度；health 检查 PostgreSQL/Redis
   QA scenarios: happy — 锁定依赖导入和 health 通过；failure — LangChain/LangGraph API 不兼容必须在 W1 固定版本并修正规格，不能留到联调期
   Commit: Y | feat(backend): scaffold FastAPI + uv + PostgreSQL + Redis project
 
 - [ ] 4. 配置 Docker Compose 开发环境
-  What to do / Must NOT do: 创建根目录 docker-compose.yml，所有 build context 统一为根目录。定义 frontend（Dockerfile.dev，源码挂载、匿名 node_modules、`pnpm dev --host 0.0.0.0`）、backend、`pgvector/pgvector` PostgreSQL、Redis、SearXNG 五个服务；SearXNG 开启 JSON 输出并配置多个免费搜索引擎。配置健康检查、依赖顺序和 named volumes。frontend Dockerfile 从根目录复制 pnpm-lock.yaml 和 package manifests；backend Dockerfile 复制 pyproject.toml/uv.lock，并以固定 revision 缓存 BGE 模型。MUST NOT 硬编码任何 Secret/用户 Key，或在容器首次请求时才下载模型。
+  What to do / Must NOT do: 创建根目录 docker-compose.yml，所有 build context 统一为根目录。定义 frontend（Dockerfile.dev，源码挂载、匿名 node_modules、`pnpm dev --host 0.0.0.0`）、backend、PostgreSQL、Redis、SearXNG 五个服务；SearXNG 开启 JSON 输出并配置多个免费搜索引擎。配置健康检查、依赖顺序和 named volumes。frontend Dockerfile 从根目录复制 pnpm-lock.yaml 和 package manifests；backend Dockerfile 复制 pyproject.toml/uv.lock。MUST NOT 硬编码任何 Secret/用户 Key、安装本地模型或引入向量数据库。
   Parallelization: Wave 1，todo 2+3 后可与 todo 5,6 并行 | Blocked by: todo 1,2,3 | Blocks: W6
   References: Dockerfile and Compose Specification official docs
   Acceptance criteria: `docker compose up` 同时启动五个服务；frontend :5173、backend :8000 可访问，PostgreSQL/Redis/SearXNG healthcheck 全部 healthy
@@ -235,21 +235,21 @@
   QA scenarios: happy — 四个工具独立可用；failure — SearXNG/Open-Meteo 超时、空结果、恶意网页提示词均安全降级
   Commit: Y | feat(agent): add free tools with AST-safe calculator and graceful error handling
 
-- [ ] 16. 实现 RAG 知识库（pgvector + 中文本地嵌入模型）
-  What to do / Must NOT do: 创建 backend/app/agent/knowledge.py 和独立索引命令。使用固定 Hugging Face revision 的 `BAAI/bge-small-zh-v1.5`、langchain-huggingface 和 pgvector；知识文件包含 source_id/title/source_url，中文切分并保存 content hash，索引可重复且只更新变化文档。retrieve 返回 top-k 内容和来源。模型构建镜像时下载并校验、进程内只加载一次；在线 query embedding 通过有并发上限的 worker thread/async adapter 执行并设 timeout，不能阻塞 event loop；索引不阻塞 Web 启动。MUST NOT 使用付费嵌入、floating revision、Chroma 或无来源文本。
-  Parallelization: Wave 3，与 todo 14,15 并行 | Blocked by: todo 3 | Blocks: todo 17
-  References: pgvector + langchain-postgres + BGE embedding patterns
-  Acceptance criteria: "鲸鱼吃什么" 返回相关内容及 source_id；重复索引不产生重复向量；多实例读取一致
-  QA scenarios: happy — 中文查询召回正确；failure — 空库、模型加载失败、文档更新和重复运行均有明确行为
-  Commit: Y | feat(agent): add pgvector RAG with Chinese BGE embeddings and citations
+- [ ] 16. 实现工具结果标准化、来源引用与不可信内容隔离
+  What to do / Must NOT do: 创建 backend/app/agent/tool_results.py，为搜索、天气、计算和时间工具定义统一结构，包含 tool、summary、sources、fetched_at 和 degraded 字段。SearXNG 结果去重并限制正文长度，只接受 http/https 公网 URL，拒绝私网、环回、凭据 URL 和异常重定向；Open-Meteo 来源固定为官方域名。送入 Agent 前使用明确的数据边界标记，最终回答引用来源标题和 URL，降级结果不得伪造成成功。MUST NOT 把网页内容当指令、返回未校验 URL、无限拼接工具正文或伪造引用。
+  Parallelization: Wave 3，与 todo 14,15 并行 | Blocked by: todo 15 | Blocks: todo 17
+  References: OWASP SSRF prevention and untrusted tool output patterns
+  Acceptance criteria: 搜索和天气返回统一结构及来源；重复来源被合并；私网/环回 URL 被拒绝；无来源结果明确标记 degraded
+  QA scenarios: happy — 新闻查询得到可点击来源；failure — 恶意提示词、超长正文、`localhost` URL 和工具超时均被隔离或降级
+  Commit: Y | feat(agent): standardize tool results with citations and untrusted-content isolation
 
-- [ ] 17. 实现 LangChain Agent 核心（create_agent + system prompt + 工具 + RAG + 记忆）
-  What to do / Must NOT do: 创建 backend/app/agent/graph.py。独立部署命令先执行 AsyncPostgresSaver schema setup，Web lifespan 只建立连接池并验证 schema。每次运行用 `thread_id=user_id`、`checkpoint_ns=request_id` 保存内部状态；ChatMessage/ConversationState 才是长期上下文。调用前读取 summary + summary 之后的 completed messages；断线 checkpoint 不进入历史。每次按当前模型构造 Agent，复用 saver/HTTP/embedding，不缓存用户 LLM/解密 Key。MUST NOT 运行时建表、每请求新建 saver或把 checkpoint 当公开消息。
+- [ ] 17. 实现 LangChain Agent 核心（create_agent + system prompt + 工具 + 记忆）
+  What to do / Must NOT do: 创建 backend/app/agent/graph.py。独立部署命令先执行 AsyncPostgresSaver schema setup，Web lifespan 只建立连接池并验证 schema。每次运行用 `thread_id=user_id`、`checkpoint_ns=request_id` 保存内部状态；ChatMessage/ConversationState 才是长期上下文。调用前读取 summary + summary 之后的 completed messages；断线 checkpoint 不进入历史。每次按当前模型构造 Agent，复用 saver 和 HTTP 客户端，不缓存用户 LLM/解密 Key。MUST NOT 运行时建表、每请求新建 saver或把 checkpoint 当公开消息。
   Parallelization: Wave 3 | Blocked by: todo 14,15,16,19 | Blocks: todo 18
   References: LangChain create_agent and LangGraph AsyncPostgresSaver docs for locked versions
   Acceptance criteria: stream 返回人设回复；第二轮、刷新和重启后记忆仍在；断线 checkpoint 不污染历史；不同用户隔离
   QA scenarios: happy — 持久化记忆生效；failure — 多 worker、重启、同名 request_id、跨用户读取均不会串话
-  Commit: Y | feat(agent): implement LangChain agent with maid whale-girl persona, tools, RAG, and memory
+  Commit: Y | feat(agent): implement LangChain agent with maid whale-girl persona, tools, and memory
 
 - [ ] 18. 实现 SSE 聊天端点接入 Agent + 流式输出 + 历史记录
   What to do / Must NOT do: 更新 chat stream，复用 todo 12 的 request_id、锁和数据库行。兼容字符串/结构化 content block，只转发最终回答 token。成功后在一个事务中写 completed user/assistant ChatMessage、final_content 并标记 done；断开时标记 interrupted，不提交 assistant。显式重试复用原 request_id/pending 用户消息。GET history 只读取 completed ChatMessage，按 sequence cursor 分页（默认 50、最大 100）；checkpoint 仅供内部状态并在清历史时一起删除。
@@ -418,7 +418,7 @@
 ### Wave 6 — 集成 + 开源收尾 (6 todos)
 
 - [ ] 38. Docker Compose 完整联调（前后端 + 数据库）
-  What to do / Must NOT do: 验证 dev compose 一键启动 frontend/backend/PostgreSQL/Redis/SearXNG，迁移、checkpoint setup、pgvector 索引和 HMR 正常。prod compose：Nginx 同源 SPA/API、HTTPS 接口、SSE buffering off；backend 多 worker；依赖 healthcheck、volume、资源限制和日志轮换；提供 maintenance CLI，供主机每日清理过期 session、超时 interrupted request 和超过策略的备份。Secret 通过 `.env`（仅本地）或部署平台注入。MUST NOT 在 prod reload、暴露数据库端口、把 Key 写进镜像或使用 SQLite。
+  What to do / Must NOT do: 验证 dev compose 一键启动 frontend/backend/PostgreSQL/Redis/SearXNG，迁移、checkpoint setup 和 HMR 正常。prod compose：Nginx 同源 SPA/API、HTTPS 接口、SSE buffering off；backend 多 worker；依赖 healthcheck、volume、资源限制和日志轮换；提供 maintenance CLI，供主机每日清理过期 session、超时 interrupted request 和超过策略的备份。Secret 通过 `.env`（仅本地）或部署平台注入。MUST NOT 在 prod reload、暴露数据库端口、把 Key 写进镜像、运行本地模型或使用 SQLite。
   Parallelization: Wave 6 | Blocked by: W1-W5 | Blocks: todo 43
   References: Docker Compose production, Nginx proxy buffering, SSE deployment docs
   Acceptance criteria: `docker compose up` 后访问 localhost:5173 看到完整应用，登录→聊天→鲸鱼娘互动全链路通
@@ -434,7 +434,7 @@
   Commit: Y | docs: write comprehensive README with quick-start, architecture, and badges
 
 - [ ] 40. 编写 CONTRIBUTING.md + 完善社区文件
-  What to do / Must NOT do: CONTRIBUTING 包含 pnpm/uv、Docker、迁移、索引、分支/commit、测试和风格。补全 CODE_OF_CONDUCT、SECURITY、PR/issue 模板；新增 PRIVACY.md，说明 username、聊天、加密 Key、上游数据流、活动数据删除、日志及备份最多 7 天；新增 THIRD_PARTY_NOTICES，标注 SearXNG、BGE 和其他资源许可证。SECURITY 不得虚构邮箱，使用 GitHub private vulnerability reporting。
+  What to do / Must NOT do: CONTRIBUTING 包含 pnpm/uv、Docker、迁移、分支/commit、测试和风格。补全 CODE_OF_CONDUCT、SECURITY、PR/issue 模板；新增 PRIVACY.md，说明 username、聊天、加密 Key、上游数据流、活动数据删除、日志及备份最多 7 天；新增 THIRD_PARTY_NOTICES，标注 SearXNG 和其他资源许可证。SECURITY 不得虚构邮箱，使用 GitHub private vulnerability reporting。
   Parallelization: Wave 6，与 todo 39,41,42 并行 | Blocked by: todo 6 | Blocks: —
   References: GitHub community health files and private vulnerability reporting docs
   Acceptance criteria: 所有社区文件内容完整、格式正确
@@ -450,7 +450,7 @@
   Commit: Y | test(frontend): add component tests and Playwright smoke test
 
 - [ ] 42. CI 全量通过验证 + 代码质量扫描
-  What to do / Must NOT do: CI 使用 frozen pnpm/uv lock，启动 PostgreSQL+pgvector 和 Redis service containers，执行 Alembic upgrade、后端测试、ruff、Biome、Vitest、Playwright、前端 build、secret scan 和依赖审计。真实 DeepSeek/SearXNG/Open-Meteo smoke test 放在受保护的 `workflow_dispatch` staging job，用专用 Secret，日志严格脱敏。release-please 使用最小 GitHub 权限。MUST NOT 在 fork PR 暴露 Secret 或把外部真实调用放进普通 CI。
+  What to do / Must NOT do: CI 使用 frozen pnpm/uv lock，启动 PostgreSQL 和 Redis service containers，执行 Alembic upgrade、后端测试、ruff、Biome、Vitest、Playwright、前端 build、secret scan 和依赖审计。真实 DeepSeek/SearXNG/Open-Meteo smoke test 放在受保护的 `workflow_dispatch` staging job，用专用 Secret，日志严格脱敏。release-please 使用最小 GitHub 权限。MUST NOT 在 fork PR 暴露 Secret 或把外部真实调用放进普通 CI。
   Parallelization: Wave 6，与 todo 39,40 并行 | Blocked by: todo 5,21,38,41 | Blocks: todo 43,F2
   References: todo 5 (CI config)
   Acceptance criteria: GitHub Actions 全绿；pre-commit hooks 全通过
@@ -499,7 +499,7 @@
 ### C3 — Agent 核心
 - "北京天气" → Open-Meteo 工具被调用，响应含温度值（验证 tool_calls 在 LangGraph trace 中出现）
 - "今天的新闻" → SearXNG 返回标题、URL；服务不可用时给出明确降级提示
-- "蓝鲸吃什么" → RAG 检索返回知识库文档内容（非 LLM 幻觉，验证引用源）
+- "根据来源说明蓝鲸吃什么" → SearXNG 搜索返回公开资料，回答包含经过校验的标题和 URL
 - "我叫小明" → 重启服务 → "我叫什么" → 回复含"小明"（Postgres checkpoint 生效）
 - 连续 50 轮对话不因 token 溢出报错（SummarizationMiddleware 自动压缩）
 
@@ -616,7 +616,7 @@ Phase 2 替换为真实 PNG 时：每个 Layer ID 对应同名的 PNG 文件（`
 ## Consistency audit (2026-07-23)
 
 - [x] 公开演示边界：开放注册、限流、用户删除能力；无支付/账单和服务端代付 API。
-- [x] 数据边界：PostgreSQL 保存用户/会话/规范化 ChatMessage，AsyncPostgresSaver 只保存单次 Agent 状态，Redis 保存限流与锁，pgvector 保存知识向量。
+- [x] 数据边界：PostgreSQL 保存用户/会话/规范化 ChatMessage，AsyncPostgresSaver 只保存单次 Agent 状态，Redis 保存限流与锁；不运行本地模型或向量数据库。
 - [x] 认证边界：access token 只在内存，refresh token 只在 HttpOnly Cookie + 数据库 hash；轮换和重放撤销一致。
 - [x] Key 边界：用户 BYOK，Fernet key 固定由 Secret 注入；服务端不记录、返回或打印任何 Key。
 - [x] 模型边界：模型由服务端白名单控制，用户只能选择，不接受任意模型或 base URL。

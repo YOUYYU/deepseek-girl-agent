@@ -1,0 +1,18 @@
+{
+  "name": "whale-girl-agent",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "dev": "concurrently --names frontend,backend --prefix-colors cyan,magenta \"pnpm --filter @whale-girl/frontend dev\" \"python -m uvicorn app.main:app --app-dir backend --reload --host 0.0.0.0 --port 8000\"",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.6",
+    "concurrently": "^9.2.0",
+    "turbo": "^2.5.0"
+  }
+}
