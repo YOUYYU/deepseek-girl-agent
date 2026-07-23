@@ -111,7 +111,7 @@
 
 ### Wave 1 — 项目脚手架 (6 todos)
 
-- [ ] 1. 初始化 monorepo 根目录：pnpm-workspace.yaml、根 package.json、turbo.json、.gitignore、.editorconfig、.env.example
+- [x] 1. 初始化 monorepo 根目录：pnpm-workspace.yaml、根 package.json、turbo.json、.gitignore、.editorconfig、.env.example
   What to do / Must NOT do: 创建项目根目录结构。pnpm workspace 只管理 frontend/，backend/ 使用 uv；根 package.json 用 concurrently 提供 `pnpm dev`（同时启动前后端）和 `pnpm lint` 脚本，turbo.json 配置前端 build/lint/test pipeline。.gitignore 覆盖 Python（__pycache__, .venv, *.pyc）和 Node（node_modules, dist）。.env.example 列出 `DATABASE_URL`、`REDIS_URL`、`SECRET_KEY`、`FERNET_KEY`、`CORS_ORIGINS`、`ALLOWED_DEEPSEEK_MODELS`、`MODEL_CATALOG_PATH`、`MAX_USERS=1000`、`MAX_CONCURRENT_CHATS=10`、`DAILY_MESSAGES_PER_USER=100`，不放任何 DeepSeek Key。.editorconfig 设前端 indent_size=2、后端 indent_size=4。
   Parallelization: Wave 1 | Blocked by: — | Blocks: all later waves
   References: pnpm workspaces, Turborepo configuration, EditorConfig official docs
@@ -119,7 +119,7 @@
   QA scenarios: happy — `pnpm install` 无错误退出；failure — 检查 .gitignore 是否漏掉 .venv/
   Commit: Y | chore: initialize monorepo with pnpm workspaces and project config
 
-- [ ] 2. 初始化前端项目：Vite + React 19 + TypeScript + Tailwind CSS 4 + Zustand + PixiJS 8 + Biome
+- [x] 2. 初始化前端项目：Vite + React 19 + TypeScript + Tailwind CSS 4 + Zustand + PixiJS 8 + Biome
   What to do / Must NOT do: 在 frontend/ 下 `pnpm create vite` 创建 React+TS 模板。安装依赖：react@19、react-dom@19、pixi.js@^8、zustand、tailwindcss@4、@tailwindcss/vite、@biomejs/biome。配置 vite.config.ts：server.proxy 将 /api 转发到 http://localhost:8000，解决 CORS。配置 biome.json：formatter indentWidth=2。配置 tsconfig.json 严格模式。MUST NOT 安装 Next.js 或任何 SSR 框架。
   Parallelization: Wave 1，完成 todo 1 后与 todo 3,5,6 并行 | Blocked by: todo 1 | Blocks: W4
   References: Vite React TypeScript, Tailwind CSS v4, PixiJS v8 official docs
@@ -127,7 +127,7 @@
   QA scenarios: happy — Vite 启动无错误，proxy /api/ 转发到 :8000；failure — 确认 Tailwind v4 的 @tailwindcss/vite 插件正确引入
   Commit: Y | feat(frontend): scaffold Vite + React 19 + PixiJS 8 + Tailwind 4 project
 
-- [ ] 3. 初始化后端项目：FastAPI + uv + ruff + SQLAlchemy + PostgreSQL/Redis
+- [x] 3. 初始化后端项目：FastAPI + uv + ruff + SQLAlchemy + PostgreSQL/Redis
   What to do / Must NOT do: 在 backend/ 下 `uv init` 创建 Python 项目。pyproject.toml 声明 Python>=3.12，运行依赖包括 fastapi、uvicorn[standard]、sqlalchemy[asyncio]、asyncpg、psycopg[binary,pool]、alembic、redis、fastapi-limiter、pyjwt[crypto]、pwdlib[argon2]、cryptography、pydantic-settings、langchain、langchain-openai、langgraph、langgraph-checkpoint-postgres、httpx；dev group 包含 ruff、pytest、pytest-asyncio、testcontainers。创建 app/ 包和 config，读取数据库、Redis、Secret、模型白名单、`MODEL_CATALOG_PATH` 及额度配置。MUST NOT 用 Poetry/pip、进程内限流、本地模型、向量数据库或 SQLite 作为公开部署核心。
   Parallelization: Wave 1，完成 todo 1 后与 todo 2,5,6 并行 | Blocked by: todo 1 | Blocks: W2
   References: FastAPI, uv, SQLAlchemy asyncio, Alembic official docs
@@ -135,7 +135,7 @@
   QA scenarios: happy — 锁定依赖导入和 health 通过；failure — LangChain/LangGraph API 不兼容必须在 W1 固定版本并修正规格，不能留到联调期
   Commit: Y | feat(backend): scaffold FastAPI + uv + PostgreSQL + Redis project
 
-- [ ] 4. 配置 Docker Compose 开发环境
+- [x] 4. 配置 Docker Compose 开发环境
   What to do / Must NOT do: 创建根目录 docker-compose.yml，所有 build context 统一为根目录。定义 frontend（Dockerfile.dev，源码挂载、匿名 node_modules、`pnpm dev --host 0.0.0.0`）、backend、PostgreSQL、Redis、SearXNG 五个服务；SearXNG 开启 JSON 输出并配置多个免费搜索引擎。配置健康检查、依赖顺序和 named volumes。frontend Dockerfile 从根目录复制 pnpm-lock.yaml 和 package manifests；backend Dockerfile 复制 pyproject.toml/uv.lock。MUST NOT 硬编码任何 Secret/用户 Key、安装本地模型或引入向量数据库。
   Parallelization: Wave 1，todo 2+3 后可与 todo 5,6 并行 | Blocked by: todo 1,2,3 | Blocks: W6
   References: Dockerfile and Compose Specification official docs
@@ -143,7 +143,7 @@
   QA scenarios: happy — 五个服务启动无错误；failure — 任一依赖未 ready 时 backend 不误报 healthy，anonymous node_modules volume 不覆盖宿主依赖
   Commit: Y | chore: add Docker Compose dev environment
 
-- [ ] 5. 配置 GitHub Actions CI/CD
+- [x] 5. 配置 GitHub Actions CI/CD
   What to do / Must NOT do: 创建 .github/workflows/ci.yml：用 setup-node + pnpm frozen lock 运行 frontend lint/test/build；用 astral-sh/setup-uv + `uv.lock` 运行 backend ruff/pytest；使用 PostgreSQL/Redis service containers 并执行 migration。创建 .github/workflows/release-please.yml（googleapis/release-please-action@v4，最小 permissions）。MUST NOT 在 CI 中使用未锁定依赖、外部真实 DeepSeek Key 或 fork 可读取的 Secret。
   Parallelization: Wave 1，完成 todo 1 后与 todo 2,3,6 并行 | Blocked by: todo 1 | Blocks: W6
   References: GitHub Actions, setup-uv, pnpm/action-setup official docs
@@ -151,7 +151,7 @@
   QA scenarios: happy — CI green；failure — ruff/check 应该 fail 在未格式化的文件上
   Commit: Y | ci: add GitHub Actions lint, test, build, and release-please workflows
 
-- [ ] 6. 配置 pre-commit hooks + 开源社区文件
+- [x] 6. 配置 pre-commit hooks + 开源社区文件
   What to do / Must NOT do: 创建 .pre-commit-config.yaml：包含 ruff（Python）、biome（TS）、trailing-whitespace、end-of-file-fixer、check-yaml、detect-private-key、gitleaks。创建开源文件：LICENSE（MIT）、CONTRIBUTING.md（环境搭建 + 提交流程）、CODE_OF_CONDUCT.md（Contributor Covenant v2.1）、CHANGELOG.md（Keep a Changelog 格式）。.github/ 下创建 ISSUE_TEMPLATE/bug_report.yml 和 feature_request.yml、PULL_REQUEST_TEMPLATE.md、dependabot.yml。MUST NOT 创建没内容的占位文件。
   Parallelization: Wave 1，完成 todo 1 后与 todo 2,3,5 并行 | Blocked by: todo 1 | Blocks: W6
   References: pre-commit, Ruff, Biome, GitHub community health docs
@@ -161,7 +161,7 @@
 
 ### Wave 2 — 后端核心 API + 认证 (7 todos)
 
-- [ ] 7. 创建 PostgreSQL 数据模型 + Alembic 初始迁移
+- [x] 7. 创建 PostgreSQL 数据模型 + Alembic 初始迁移
   What to do / Must NOT do: 创建 backend/app/models.py 和 Alembic 配置。User：UUID id、规范化 username、hashed_password、is_active、加密 Key、model、timezone、timestamps。RefreshSession 保存 token hash/family/expiry/revocation。ChatRequest 保存 user_id、request_id、user_message、status、final_content、timestamps，用户+request_id 唯一。ChatMessage 保存 request_id、role、content、sequence、status，仅 completed 进入上下文。ConversationState 以 user_id 为主键，保存 summary、summary_through_sequence、updated_at。业务表只通过 Alembic；LangGraph checkpoint 表由独立、幂等的部署 setup 命令创建。MUST NOT 在 Web startup 执行 DDL。
   Parallelization: Wave 2 | Blocked by: todo 3 | Blocks: todo 8,9,10,14
   References: SQLAlchemy async + Alembic PostgreSQL patterns
@@ -169,7 +169,7 @@
   QA scenarios: happy — 空数据库迁移到 head；failure — 重复 username/request_id 由数据库约束拒绝并转换为明确 API 错误
   Commit: Y | feat(backend): add PostgreSQL models and Alembic initial migration
 
-- [ ] 8. 实现 Argon2id 密码哈希 + JWT/refresh session 工具
+- [x] 8. 实现 Argon2id 密码哈希 + JWT/refresh session 工具
   What to do / Must NOT do: 创建 backend/app/auth.py。用 pwdlib Argon2id 实现 hash/verify；密码 8-128 字符并限制 UTF-8 字节长度。access token 有 sub、type、jti、iss、aud、iat、exp（15 分钟），decode 固定算法/issuer/audience；refresh token 使用高熵随机值，数据库只存 SHA-256 hash、family_id 和过期时间（7 天），原文仅写 HttpOnly Cookie。JWT 使用 PyJWT 和固定 SECRET_KEY。MUST NOT 接受 token 自带算法或把 refresh token 放 storage/JSON/数据库明文/日志。
   Parallelization: Wave 2，todo 7 后可与 todo 13 并行 | Blocked by: todo 3,7 | Blocks: todo 9,10,11
   References: OWASP Password Storage and Session Management guidance
@@ -177,7 +177,7 @@
   QA scenarios: happy — token round-trip 成功；failure — 过期 token decode 应抛出 JWTError；错误密码 verify 返回 False
   Commit: Y | feat(backend): add Argon2id password hashing and secure token utilities
 
-- [ ] 9. 实现 access JWT 认证依赖 + 当前用户校验
+- [x] 9. 实现 access JWT 认证依赖 + 当前用户校验
   What to do / Must NOT do: 用 HTTPBearer 从 Authorization header 读取 access token，验证 type、签名、过期时间和 user_id；查询 PostgreSQL 并拒绝不存在或 inactive 用户。刷新 Cookie 仅允许 `/api/auth/refresh` 使用。token 无效/过期返回统一 401，MUST NOT 接受 query param token。
   Parallelization: Wave 2 | Blocked by: todo 7,8 | Blocks: todo 10,14
   References: FastAPI HTTPBearer and PyJWT official docs
@@ -185,7 +185,7 @@
   QA scenarios: happy — 用 create_access_token(1) 生成的 token 请求 /api/auth/me 返回用户信息；failure — 空 Authorization header 返回 401
   Commit: Y | feat(backend): add JWT auth dependency for protected endpoints
 
-- [ ] 10. 实现注册 + 登录 + Cookie Token 刷新接口
+- [x] 10. 实现注册 + 登录 + Cookie Token 刷新接口
   What to do / Must NOT do: 创建 backend/app/api/auth_routes.py。register 接收 username/password，casefold 规范化并限制为安全字符，在 MAX_USERS 内原子创建，返回 201 access token + user 并设置 refresh Cookie；login 对不存在用户执行 dummy hash，统一返回“凭据错误”；refresh 事务内轮换 session，重用时撤销 family；logout 撤销 session；GET me 返回安全字段。Cookie 生产使用 Secure、HttpOnly、SameSite=Lax、Path=/api/auth。MUST NOT 收集邮箱、泄露账号是否存在或返回 password/refresh/API Key。
   Parallelization: Wave 2 | Blocked by: todo 7,8,9,13 | Blocks: todo 11
   References: OWASP Session Management guidance and FastAPI response cookies
@@ -193,7 +193,7 @@
   QA scenarios: happy — 注册→自动登录→刷新→退出；failure — 重复 username 409、达到 MAX_USERS 503、错误密码 401、弱密码 422、refresh 重放 401
   Commit: Y | feat(backend): add registration and rotating HttpOnly refresh sessions
 
-- [ ] 11. 实现用户 DeepSeek API Key + 模型设置 + 数据删除接口
+- [x] 11. 实现用户 DeepSeek API Key + 模型设置 + 数据删除接口
   What to do / Must NOT do: PUT/GET `/api/auth/me/settings` 管理 api_key（可选更新）和 catalog model；GET 只返回状态/模型 catalog。POST settings/test 发起最小上游请求并提示用户费用。DELETE api-key 清密文；DELETE history 删除 ChatMessage、ChatRequest、ConversationState 和 `adelete_thread` checkpoint；账号删除需当前密码并删除 Key、历史、session、用户。FERNET_KEY 由 Secret 注入并有轮换流程。MUST NOT 自动生成、打印、返回或记录 Key。
   Parallelization: Wave 2 | Blocked by: todo 10 | Blocks: todo 14
   References: cryptography.fernet.Fernet docs
@@ -201,7 +201,7 @@
   QA scenarios: happy — 设置→切换模型→清 Key→清历史→删号；failure — 非白名单模型 422、无认证 401、数据库中 Key 仅为密文
   Commit: Y | feat(backend): add encrypted BYOK settings and account data deletion
 
-- [ ] 12. 实现带幂等 ID 的 SSE 流式聊天端点框架（不含 Agent）
+- [x] 12. 实现带幂等 ID 的 SSE 流式聊天端点框架（不含 Agent）
   What to do / Must NOT do: POST /api/chat/stream 接收 JSON `{"message":"...","request_id":"uuid"}` 和 Bearer access token。限制 UTF-8 消息长度；Redis 用户锁使用 owner token + TTL + heartbeat，防止错误释放和进程崩溃死锁。PostgreSQL 原子创建 ChatRequest + pending user ChatMessage。重复 request_id：running 返回 409，done 以 cached meta + token/done 重放 final_content，interrupted 显式重试并复用 pending 用户消息。SSE 为 meta/token/done/error；断开时取消上游、释放锁、标记 interrupted；启动/请求时把超时 running 状态修复为 interrupted。MUST NOT 自动重放 POST、使用 query token 或重复插入用户消息。
   Parallelization: Wave 2 | Blocked by: todo 9 | Blocks: todo 18,32
   References: FastAPI StreamingResponse and HTML Server-Sent Events format
@@ -209,7 +209,7 @@
   QA scenarios: happy — SSE 流持续输出；failure — 无 token 401、超长消息 422、重复 request_id 不重复写入
   Commit: Y | feat(backend): add idempotent SSE chat endpoint skeleton with bearer auth
 
-- [ ] 13. 配置 Redis 限流 + CORS/CSRF + 安全响应头 + 脱敏日志
+- [x] 13. 配置 Redis 限流 + CORS/CSRF + 安全响应头 + 脱敏日志
   What to do / Must NOT do: CORS 使用显式 allowlist；生产由同源 Nginx 提供前后端。Redis 按 IP + username/user_id 限制注册、登录、刷新、聊天和免费工具，默认每用户每日 100 条、全局最多 10 个并发聊天（env 可调）。Cookie 写接口校验 Origin/CSRF；添加 CSP、X-Content-Type-Options、Referrer-Policy 等响应头。异常只返回稳定 error code/request_id；日志打码 username、Authorization、Cookie、API Key 和正文。MUST NOT 使用进程内限流或记录敏感 body。
   Parallelization: Wave 2，可先与 todo 7 并行 | Blocked by: todo 3 | Blocks: todo 10 (login endpoint 需 rate limit)
   References: fastapi-limiter + Redis rate limiting pattern
