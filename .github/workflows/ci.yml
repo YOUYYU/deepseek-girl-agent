@@ -12,7 +12,7 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
         with:
           version: 11.9.0
@@ -59,7 +59,7 @@ jobs:
       SECRET_KEY: ci-only-secret-value-at-least-32-characters
       FERNET_KEY: 2lvHEUZnjFc5Ye79Wd3JSd9GvQtWbmHOzxdjx7mZfqI=
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
