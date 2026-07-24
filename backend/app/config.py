@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     upstream_timeout_seconds: float = Field(
         default=20.0, validation_alias="UPSTREAM_TIMEOUT_SECONDS"
     )
+    searxng_url: str = Field(default="http://localhost:8080", validation_alias="SEARXNG_URL")
+    tool_timeout_seconds: float = Field(default=10.0, validation_alias="TOOL_TIMEOUT_SECONDS")
 
     @field_validator(
         "cors_origins", "allowed_deepseek_models", "fernet_previous_keys", mode="before"
@@ -121,11 +123,11 @@ class Settings(BaseSettings):
             raise ValueError("limits must be positive")
         return value
 
-    @field_validator("upstream_timeout_seconds")
+    @field_validator("upstream_timeout_seconds", "tool_timeout_seconds")
     @classmethod
     def validate_positive_timeout(cls, value: float) -> float:
         if value <= 0:
-            raise ValueError("UPSTREAM_TIMEOUT_SECONDS must be positive")
+            raise ValueError("timeouts must be positive")
         return value
 
 

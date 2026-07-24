@@ -3,12 +3,14 @@
     {
       "id": "deepseek-chat",
       "label": "DeepSeek Chat",
-      "description": "General conversation model"
+      "description": "General conversation model",
+      "context_window": 65536
     },
     {
       "id": "deepseek-reasoner",
       "label": "DeepSeek Reasoner",
-      "description": "Reasoning-focused model"
+      "description": "Reasoning-focused model",
+      "context_window": 65536
     }
   ]
 }

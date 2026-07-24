@@ -29,6 +29,7 @@ class ModelCatalogEntry(BaseModel):
     id: str
     label: str
     description: str
+    context_window: int = Field(default=65536, ge=8192)
 
 
 class SettingsResponse(BaseModel):
