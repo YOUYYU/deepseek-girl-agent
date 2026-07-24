@@ -1,7 +1,10 @@
 FROM public.ecr.aws/docker/library/node:24-alpine
 
+ARG NPM_REGISTRY=https://registry.npmmirror.com
+
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
+    npm_config_registry=$NPM_REGISTRY \
     npm_config_fetch_timeout=600000 \
     npm_config_fetch_retries=5 \
     npm_config_fetch_retry_mintimeout=10000 \
