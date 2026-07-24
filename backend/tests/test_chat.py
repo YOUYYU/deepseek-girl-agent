@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.database import session_factory
 from app.errors import APIError
 from app.main import app
-from app.models import ChatMessage, ChatRequest, ChatRequestStatus
+from app.models import ChatMessage, ChatRequest, ChatRequestStatus, ConversationState
 from app.security import enforce_rate_limit
 
 
@@ -34,6 +34,7 @@ async def test_sse_request_is_idempotent_and_cached(
         del args
         for token in ("Mock ", "agent ", "reply."):
             yield AgentStreamEvent("token", token)
+        yield AgentStreamEvent("summary", "Saved mock summary")
 
     monkeypatch.setattr("app.api.chat_routes.stream_agent_events", fake_stream)
     token = await _access_token(client)
@@ -70,6 +71,10 @@ async def test_sse_request_is_idempotent_and_cached(
             .where(ChatMessage.request_id == uuid.UUID(request_id))
         )
         assert count == 2
+        conversation = await session.get(ConversationState, stored.user_id)
+        assert conversation is not None
+        assert conversation.summary == "Saved mock summary"
+        assert conversation.summary_through_sequence == 2
 
 
 @pytest.mark.asyncio
