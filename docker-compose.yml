@@ -62,7 +62,7 @@ services:
       start_period: 20s
 
   postgres:
-    image: postgres:16-alpine
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     environment:
       POSTGRES_DB: whale
       POSTGRES_USER: whale
@@ -76,7 +76,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7.4-alpine
+    image: public.ecr.aws/docker/library/redis:7-alpine
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
@@ -87,7 +87,7 @@ services:
       retries: 10
 
   searxng:
-    image: searxng/searxng:latest
+    image: ghcr.io/searxng/searxng:latest
     environment:
       SEARXNG_BASE_URL: http://localhost:8080/
       SEARXNG_SECRET: ${SEARXNG_SECRET:?SEARXNG_SECRET is required}

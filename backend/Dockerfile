@@ -1,5 +1,5 @@
 FROM ghcr.io/astral-sh/uv:0.8.3 AS uv
-FROM python:3.13-slim
+FROM public.ecr.aws/docker/library/python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
