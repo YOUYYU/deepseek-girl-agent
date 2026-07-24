@@ -3,16 +3,16 @@ FROM public.ecr.aws/docker/library/node:24-alpine
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 
 ENV PNPM_HOME=/pnpm \
-    PATH=/pnpm:$PATH \
-    npm_config_registry=$NPM_REGISTRY \
-    npm_config_fetch_timeout=600000 \
-    npm_config_fetch_retries=5 \
-    npm_config_fetch_retry_mintimeout=10000 \
-    npm_config_fetch_retry_maxtimeout=120000 \
-    npm_config_network_concurrency=8
+    PATH=/pnpm:$PATH
 
 WORKDIR /workspace
-RUN corepack enable
+RUN corepack enable \
+    && pnpm config set registry "$NPM_REGISTRY" --location=global \
+    && pnpm config set fetch-timeout 600000 --location=global \
+    && pnpm config set fetch-retries 5 --location=global \
+    && pnpm config set fetch-retry-mintimeout 10000 --location=global \
+    && pnpm config set fetch-retry-maxtimeout 120000 --location=global \
+    && pnpm config set network-concurrency 8 --location=global
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
 COPY frontend/package.json frontend/package.json
