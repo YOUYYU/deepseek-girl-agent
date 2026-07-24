@@ -21,6 +21,7 @@ from ..models import (
     ChatMessage,
     ChatRequest,
     ChatRequestStatus,
+    ConversationState,
     MessageRole,
     MessageStatus,
     User,
