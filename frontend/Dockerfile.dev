@@ -1,11 +1,20 @@
 FROM public.ecr.aws/docker/library/node:24-alpine
 
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH \
+    npm_config_fetch_timeout=600000 \
+    npm_config_fetch_retries=5 \
+    npm_config_fetch_retry_mintimeout=10000 \
+    npm_config_fetch_retry_maxtimeout=120000 \
+    npm_config_network_concurrency=8
+
 WORKDIR /workspace
 RUN corepack enable
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
 COPY frontend/package.json frontend/package.json
-RUN pnpm install --filter @whale-girl/frontend... --frozen-lockfile=false
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --filter @whale-girl/frontend... --frozen-lockfile=false --store-dir=/pnpm/store
 
 WORKDIR /workspace/frontend
 EXPOSE 5173
