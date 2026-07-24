@@ -9,6 +9,7 @@ from .api.auth_routes import router as auth_router
 from .api.chat_routes import router as chat_router
 from .api.settings_routes import router as settings_router
 from .cache import create_redis_client
+from .checkpoints import checkpoint_saver
 from .config import get_settings
 from .errors import (
     APIError,
@@ -23,10 +24,12 @@ from .middleware import RequestSecurityMiddleware
 async def lifespan(app: FastAPI):
     app.state.started_at = monotonic()
     app.state.redis = create_redis_client()
-    try:
-        yield
-    finally:
-        await app.state.redis.aclose()
+    async with checkpoint_saver() as saver:
+        app.state.checkpointer = saver
+        try:
+            yield
+        finally:
+            await app.state.redis.aclose()
 
 
 settings = get_settings()
@@ -38,7 +41,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 app.add_middleware(RequestSecurityMiddleware)

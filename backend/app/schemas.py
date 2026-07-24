@@ -56,3 +56,16 @@ class DeleteAccountRequest(BaseModel):
 class ChatStreamRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     request_id: uuid.UUID
+
+
+class ChatHistoryMessage(BaseModel):
+    id: uuid.UUID
+    role: str
+    content: str
+    sequence: int
+    created_at: datetime
+
+
+class ChatHistoryResponse(BaseModel):
+    messages: list[ChatHistoryMessage]
+    next_cursor: int | None = None

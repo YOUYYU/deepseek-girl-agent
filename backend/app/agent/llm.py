@@ -1,6 +1,7 @@
 from langchain_openai import ChatOpenAI
 from openai import (
     APIConnectionError,
+    APIStatusError,
     APITimeoutError,
     AuthenticationError,
     BadRequestError,
@@ -48,7 +49,7 @@ def translate_model_error(exc: Exception) -> APIError:
             "DEEPSEEK_UNAVAILABLE",
             "DeepSeek could not be reached. Try again later.",
         )
-    if isinstance(exc, BadRequestError):
+    if isinstance(exc, APIStatusError):
         status_code = getattr(exc, "status_code", None)
         if status_code == 402:
             return APIError(
@@ -56,5 +57,12 @@ def translate_model_error(exc: Exception) -> APIError:
                 "DEEPSEEK_BALANCE_REQUIRED",
                 "The DeepSeek account needs available balance.",
             )
-        return APIError(422, "DEEPSEEK_REQUEST_REJECTED", "DeepSeek rejected the request.")
+        if isinstance(exc, BadRequestError) or status_code in {400, 404, 409, 422}:
+            return APIError(422, "DEEPSEEK_REQUEST_REJECTED", "DeepSeek rejected the request.")
+        if isinstance(status_code, int) and status_code >= 500:
+            return APIError(
+                503,
+                "DEEPSEEK_UNAVAILABLE",
+                "DeepSeek could not be reached. Try again later.",
+            )
     return APIError(502, "DEEPSEEK_REQUEST_FAILED", "The model request failed.")

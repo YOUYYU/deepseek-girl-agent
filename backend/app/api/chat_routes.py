@@ -3,14 +3,16 @@ import json
 import uuid
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from sqlalchemy import func, select
 
+from ..agent.graph import stream_agent_events
 from ..cache import get_redis
 from ..chat_locks import ChatLease
-from ..chat_service import stream_chat_placeholder
 from ..config import get_settings
 from ..database import session_factory
 from ..dependencies import CurrentUser
@@ -23,7 +25,7 @@ from ..models import (
     MessageStatus,
     User,
 )
-from ..schemas import ChatStreamRequest
+from ..schemas import ChatHistoryMessage, ChatHistoryResponse, ChatStreamRequest
 from ..security import client_ip, enforce_rate_limit
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -108,7 +110,12 @@ async def _prepare_request(user: User, payload: ChatStreamRequest) -> ChatReques
         return stored
 
 
-async def _finish_request(user_id: uuid.UUID, request_id: uuid.UUID, final_content: str) -> None:
+async def _finish_request(
+    user_id: uuid.UUID,
+    request_id: uuid.UUID,
+    final_content: str,
+    summary: str | None,
+) -> None:
     async with session_factory() as session, session.begin():
         stored = await session.scalar(
             select(ChatRequest)
@@ -145,22 +152,34 @@ async def _finish_request(user_id: uuid.UUID, request_id: uuid.UUID, final_conte
                 )
                 or 0
             ) + 1
-            session.add(
-                ChatMessage(
-                    user_id=user_id,
-                    request_id=request_id,
-                    role=MessageRole.ASSISTANT,
-                    content=final_content,
-                    sequence=next_sequence,
-                    status=MessageStatus.COMPLETED,
-                )
+            assistant_message = ChatMessage(
+                user_id=user_id,
+                request_id=request_id,
+                role=MessageRole.ASSISTANT,
+                content=final_content,
+                sequence=next_sequence,
+                status=MessageStatus.COMPLETED,
             )
+            session.add(assistant_message)
         stored.status = ChatRequestStatus.DONE
         stored.final_content = final_content
         stored.error_code = None
+        if summary:
+            conversation = await session.get(ConversationState, user_id)
+            if conversation is None:
+                conversation = ConversationState(user_id=user_id)
+                session.add(conversation)
+            conversation.summary = summary
+            conversation.summary_through_sequence = assistant_message.sequence
 
 
-async def _interrupt_request(user_id: uuid.UUID, request_id: uuid.UUID, code: str) -> None:
+async def _interrupt_request(
+    user_id: uuid.UUID,
+    request_id: uuid.UUID,
+    code: str,
+    *,
+    status: ChatRequestStatus = ChatRequestStatus.INTERRUPTED,
+) -> None:
     async with session_factory() as session, session.begin():
         stored = await session.scalar(
             select(ChatRequest)
@@ -171,7 +190,7 @@ async def _interrupt_request(user_id: uuid.UUID, request_id: uuid.UUID, code: st
             .with_for_update()
         )
         if stored is not None and stored.status == ChatRequestStatus.RUNNING:
-            stored.status = ChatRequestStatus.INTERRUPTED
+            stored.status = status
             stored.error_code = code
 
 
@@ -184,29 +203,49 @@ async def _cached_stream(chat_request: ChatRequest):
 
 async def _live_stream(
     request: Request,
-    user_id: uuid.UUID,
+    user: User,
     payload: ChatStreamRequest,
     lease: ChatLease,
+    checkpointer: AsyncPostgresSaver,
 ):
     heartbeat = asyncio.create_task(lease.heartbeat())
     chunks: list[str] = []
+    summary: str | None = None
     try:
         yield _event("meta", {"request_id": str(payload.request_id), "cached": False})
-        async for token in stream_chat_placeholder(payload.message):
+        async for agent_event in stream_agent_events(
+            user,
+            payload.request_id,
+            payload.message,
+            checkpointer,
+        ):
             if lease.lost.is_set():
                 raise RuntimeError("chat lease lost")
             if await request.is_disconnected():
                 raise asyncio.CancelledError
-            chunks.append(token)
-            yield _event("token", {"content": token})
+            if agent_event.kind == "summary":
+                summary = agent_event.content
+                continue
+            chunks.append(agent_event.content)
+            yield _event("token", {"content": agent_event.content})
         final_content = "".join(chunks)
-        await _finish_request(user_id, payload.request_id, final_content)
+        if not final_content.strip():
+            raise APIError(502, "EMPTY_MODEL_RESPONSE", "The model returned no answer.")
+        await _finish_request(user.id, payload.request_id, final_content, summary)
         yield _event("done", {"request_id": str(payload.request_id)})
     except asyncio.CancelledError:
-        await _interrupt_request(user_id, payload.request_id, "CLIENT_DISCONNECTED")
+        await _interrupt_request(user.id, payload.request_id, "CLIENT_DISCONNECTED")
         raise
+    except APIError as exc:
+        await _interrupt_request(
+            user.id,
+            payload.request_id,
+            exc.code,
+            status=ChatRequestStatus.ERROR,
+        )
+        yield _event("error", {"code": exc.code, "message": exc.message})
     except Exception:
-        await _interrupt_request(user_id, payload.request_id, "STREAM_INTERRUPTED")
+        await _interrupt_request(user.id, payload.request_id, "STREAM_INTERRUPTED")
         yield _event(
             "error",
             {"code": "STREAM_INTERRUPTED", "message": "The stream was interrupted."},
@@ -216,6 +255,48 @@ async def _live_stream(
         with suppress(asyncio.CancelledError):
             await heartbeat
         await lease.release()
+
+
+@router.get("/history", response_model=ChatHistoryResponse)
+async def chat_history(
+    user: CurrentUser,
+    before_sequence: Annotated[int | None, Query(ge=1)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> ChatHistoryResponse:
+    filters = [
+        ChatMessage.user_id == user.id,
+        ChatMessage.status == MessageStatus.COMPLETED,
+        ChatMessage.role.in_([MessageRole.USER, MessageRole.ASSISTANT]),
+    ]
+    if before_sequence is not None:
+        filters.append(ChatMessage.sequence < before_sequence)
+
+    async with session_factory() as session:
+        rows = (
+            await session.scalars(
+                select(ChatMessage)
+                .where(*filters)
+                .order_by(ChatMessage.sequence.desc())
+                .limit(limit + 1)
+            )
+        ).all()
+
+    has_more = len(rows) > limit
+    page = rows[:limit]
+    next_cursor = page[-1].sequence if has_more and page else None
+    return ChatHistoryResponse(
+        messages=[
+            ChatHistoryMessage(
+                id=item.id,
+                role=item.role.value,
+                content=item.content,
+                sequence=item.sequence,
+                created_at=item.created_at,
+            )
+            for item in reversed(page)
+        ],
+        next_cursor=next_cursor,
+    )
 
 
 @router.post("/stream")
@@ -276,7 +357,13 @@ async def stream_chat(
             headers={"X-Accel-Buffering": "no"},
         )
     return StreamingResponse(
-        _live_stream(request, user.id, payload, lease),
+        _live_stream(
+            request,
+            user,
+            payload,
+            lease,
+            request.app.state.checkpointer,
+        ),
         media_type="text/event-stream",
         headers={"X-Accel-Buffering": "no"},
     )

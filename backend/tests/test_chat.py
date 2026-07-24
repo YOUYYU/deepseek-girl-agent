@@ -6,6 +6,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
+from app.agent.graph import AgentStreamEvent
 from app.chat_locks import ChatLease
 from app.config import get_settings
 from app.database import session_factory
@@ -25,7 +26,16 @@ async def _access_token(client: httpx.AsyncClient) -> str:
 
 
 @pytest.mark.asyncio
-async def test_sse_request_is_idempotent_and_cached(client: httpx.AsyncClient) -> None:
+async def test_sse_request_is_idempotent_and_cached(
+    client: httpx.AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fake_stream(*args: object):
+        del args
+        for token in ("Mock ", "agent ", "reply."):
+            yield AgentStreamEvent("token", token)
+
+    monkeypatch.setattr("app.api.chat_routes.stream_agent_events", fake_stream)
     token = await _access_token(client)
     request_id = str(uuid.uuid4())
     headers = {"Authorization": f"Bearer {token}"}
@@ -41,6 +51,13 @@ async def test_sse_request_is_idempotent_and_cached(client: httpx.AsyncClient) -
     replay = await client.post("/api/chat/stream", headers=headers, json=payload)
     assert replay.status_code == 200, replay.text
     assert '"cached": true' in replay.text
+
+    history = await client.get("/api/chat/history", headers=headers)
+    assert history.status_code == 200, history.text
+    history_body = history.json()
+    assert [item["role"] for item in history_body["messages"]] == ["user", "assistant"]
+    assert history_body["messages"][-1]["content"] == "Mock agent reply."
+    assert history_body["next_cursor"] is None
 
     async with session_factory() as session:
         stored = await session.scalar(
@@ -71,6 +88,14 @@ async def test_chat_validation_auth_and_redis_rate_limit(client: httpx.AsyncClie
         json={"message": "   ", "request_id": request_id},
     )
     assert invalid.status_code == 422
+
+    missing_key = await client.post(
+        "/api/chat/stream",
+        headers=headers,
+        json={"message": "hello", "request_id": str(uuid.uuid4())},
+    )
+    assert missing_key.status_code == 200
+    assert '"code": "API_KEY_REQUIRED"' in missing_key.text
 
     redis = app.state.redis
     await enforce_rate_limit(
