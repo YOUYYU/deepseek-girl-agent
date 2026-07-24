@@ -220,7 +220,9 @@
 
 ### Wave 3 — LangChain 智能体 (8 todos)
 
-- [ ] 14. 实现 DeepSeek LLM 工厂函数（按用户 API Key 动态创建）
+> 进度同步（2026-07-24，提交 `290be29`）：Wave 3 主体代码已实现；Ruff 通过，后端测试 `15 passed`，`/health` 中 API/PostgreSQL/Redis 均正常，Open-Meteo 真实请求通过。todo 14、16、19 已满足验收并勾选。todo 15 因当前虚拟机网络下 SearXNG 默认引擎全部超时而未验收（已确认百度引擎可返回结果，待收敛可用引擎配置）；todo 17、18 仍待使用用户 BYOK Key 做真实 Agent 流式回复、重启记忆与隔离验收；todo 20 仍待 100 轮长上下文压力验收；todo 21 虽现有测试全部通过，但计划要求的 interrupted/restart/user-isolation 等覆盖尚未补齐。前端暂缓，未完成草稿保存在 `stash@{0}: wip: frontend auth and settings`。
+
+- [x] 14. 实现 DeepSeek LLM 工厂函数（按用户 API Key 动态创建）
   What to do / Must NOT do: 创建 backend/app/agent/llm.py。get_llm_for_user 解密用户 API Key，并验证 deepseek_model 同时存在于 `ALLOWED_DEEPSEEK_MODELS` 和 server-owned model catalog；ChatOpenAI 使用固定官方 base_url、catalog model、合理 timeout/retry、streaming=True。无 Key 返回 `API_KEY_REQUIRED`；无效 Key/模型/余额不足转换为不泄露上游细节的错误。MUST NOT 硬编码模型 ID、接受任意 base_url、缓存解密 Key、记录 header 或上游正文。
   Parallelization: Wave 3，与 todo 15,16 并行 | Blocked by: todo 11 | Blocks: todo 17
   References: DeepSeek official API and LangChain ChatOpenAI integration docs
@@ -236,7 +238,7 @@
   QA scenarios: happy — 四个工具独立可用；failure — SearXNG/Open-Meteo 超时、空结果、恶意网页提示词均安全降级
   Commit: Y | feat(agent): add free tools with AST-safe calculator and graceful error handling
 
-- [ ] 16. 实现工具结果标准化、来源引用与不可信内容隔离
+- [x] 16. 实现工具结果标准化、来源引用与不可信内容隔离
   What to do / Must NOT do: 创建 backend/app/agent/tool_results.py，为搜索、天气、计算和时间工具定义统一结构，包含 tool、summary、sources、fetched_at 和 degraded 字段。SearXNG 结果去重并限制正文长度，只接受 http/https 公网 URL，拒绝私网、环回、凭据 URL 和异常重定向；Open-Meteo 来源固定为官方域名。送入 Agent 前使用明确的数据边界标记，最终回答引用来源标题和 URL，降级结果不得伪造成成功。MUST NOT 把网页内容当指令、返回未校验 URL、无限拼接工具正文或伪造引用。
   Parallelization: Wave 3，与 todo 14,15 并行 | Blocked by: todo 15 | Blocks: todo 17
   References: OWASP SSRF prevention and untrusted tool output patterns
@@ -260,7 +262,7 @@
   QA scenarios: happy — 流式回答和历史一致；failure — 空历史、断线、结构化 token、工具异常、客户端取消均返回稳定状态
   Commit: Y | feat(backend): integrate agent with SSE streaming + conversation history endpoint
 
-- [ ] 19. 编写女仆鲸鱼娘 system prompt（最终版）
+- [x] 19. 编写女仆鲸鱼娘 system prompt（最终版）
   What to do / Must NOT do: 编写完整人设 prompt，包含梁文峰女儿的抽象设定、聪明傲娇/热爱技术开源、口头禅、海洋/AI/编程知识、诚实说明未知、工具按需调用和中文短回复。Prompt 必须明确“这是虚构角色设定，不代表梁文峰、DeepSeek 或任何现实亲属”，且不得声称掌握现实人物私人信息。产品登录页、设置页和 README 同样展示简短虚构声明。
   Parallelization: Wave 3，可与 todo 15,16 并行 | Blocked by: — | Blocks: todo 17
   References: 用户确认的抽象虚构人设
