@@ -875,34 +875,93 @@ textarea:focus-visible {
   background: rgb(243 167 156 / 35%);
 }
 
-.avatar-fallback[data-expression="happy"] .avatar-fallback-cheek,
-.avatar-fallback[data-expression="excited"] .avatar-fallback-cheek,
+.avatar-fallback[data-expression="happy"] .avatar-fallback-cheek {
+  background: rgb(243 167 156 / 68%);
+}
+
+.avatar-fallback[data-expression="excited"] .avatar-fallback-cheek {
+  background: rgb(243 167 156 / 96%);
+}
+
 .avatar-fallback[data-expression="success"] .avatar-fallback-cheek {
-  background: rgb(243 167 156 / 90%);
+  background: rgb(243 167 156 / 76%);
+}
+
+.avatar-fallback[data-expression="happy"] .avatar-fallback-eye {
+  top: 33.1%;
+  height: 6.1%;
+}
+
+.avatar-fallback[data-expression="excited"] .avatar-fallback-eye {
+  top: 32.2%;
+  width: 7.8%;
+  height: 7.65%;
+}
+
+.avatar-fallback[data-expression="excited"] .avatar-fallback-eye i {
+  left: 18%;
+  width: 64%;
 }
 
 .avatar-fallback[data-expression="success"] .avatar-fallback-eye {
-  top: 35.1%;
-  height: 1.2%;
-  background: #131424;
-  clip-path: none;
+  top: 33%;
+  width: 7.2%;
+  height: 6.65%;
 }
 
-.avatar-fallback[data-expression="success"] .avatar-fallback-eye::before,
 .avatar-fallback[data-expression="success"] .avatar-fallback-eye i {
-  display: none;
+  top: 0;
+  left: 23%;
+  width: 54%;
+  height: 80%;
 }
 
-.avatar-fallback[data-expression="success"][data-mouth="closed"]
-  .avatar-fallback-mouth,
-.avatar-fallback[data-expression="excited"][data-mouth="closed"]
-  .avatar-fallback-mouth,
+.avatar-fallback[data-expression="success"]::before {
+  top: 27.9%;
+  transform: rotate(6deg);
+}
+
+.avatar-fallback[data-expression="success"]::after {
+  top: 27.9%;
+  transform: rotate(-6deg);
+}
+
 .avatar-fallback[data-expression="happy"][data-mouth="closed"]
   .avatar-fallback-mouth {
   top: 41.5%;
-  left: 47.8%;
-  width: 8.2%;
-  height: 2.2%;
+  left: 48.2%;
+  width: 7.4%;
+  height: 1.8%;
+  border: 0;
+  border-bottom: max(1px, 0.12em) solid #131424;
+  border-radius: 0 0 55% 55%;
+}
+
+.avatar-fallback[data-expression="excited"][data-mouth="closed"]
+  .avatar-fallback-mouth {
+  top: 40.9%;
+  left: 47.2%;
+  width: 9.4%;
+  height: 3%;
+  border: 0;
+  border-radius: 18%;
+  background: #131424;
+}
+
+.avatar-fallback[data-expression="excited"][data-mouth="closed"]
+  .avatar-fallback-mouth::after {
+  position: absolute;
+  inset: 25% 14% 12%;
+  background: #f06a73;
+  content: "";
+}
+
+.avatar-fallback[data-expression="success"][data-mouth="closed"]
+  .avatar-fallback-mouth {
+  top: 41.6%;
+  left: 48.7%;
+  width: 6.4%;
+  height: 1.6%;
   border: 0;
   border-bottom: max(1px, 0.12em) solid #131424;
   border-radius: 0 0 55% 55%;
@@ -942,8 +1001,7 @@ textarea:focus-visible {
   content: "";
 }
 
-.avatar-fallback[data-expression="excited"] .avatar-fallback-sparkle,
-.avatar-fallback[data-expression="success"] .avatar-fallback-sparkle {
+.avatar-fallback[data-expression="excited"] .avatar-fallback-sparkle {
   display: block;
 }
 

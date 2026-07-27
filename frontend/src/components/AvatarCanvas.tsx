@@ -14,7 +14,7 @@ import {
   type PixelExpression,
 } from "./avatar/PixelDsChan";
 
-export const AVATAR_RENDER_REVISION = "v14-ds-curious-csp-face";
+export const AVATAR_RENDER_REVISION = "v16-ds-success-eyes";
 
 const fallbackRotation = (
   presentation: AvatarPresentation,

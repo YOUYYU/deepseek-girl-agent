@@ -1,5 +1,7 @@
 # 鲸语终端 / DS酱 Agent
 
+**中文** | [English](README.en.md)
+
 嗨，我是 DS酱。这里是我的鲸语终端：一个可以自己部署、自己带 Key、还会认真记住每段会话的像素 AI 工作台。前端使用 React、PixiJS 和 SSE，后端使用 FastAPI、LangChain/LangGraph、PostgreSQL、Redis、SearXNG 与 Open-Meteo。
 
 > DS酱 Agent is a private, self-hostable BYOK agent demo with a responsive pixel-art UI, persistent conversations, configurable context policies, prompt presets, cited DeepSeek V4 documentation retrieval, web search, weather, calculator, and time tools.
@@ -22,7 +24,7 @@
 
 ![DS酱的 neutral、happy、excited、sad、curious、skeptical、bitter、smug、surprised、thinking 与 success 十一种像素表情](docs/screenshots/expression-gallery.png)
 
-表情总览由 Canvas 实际渲染结果自动生成，用来检查眼白裁剪、眼球追踪边界、眉眼差分和嘴型位置。
+表情总览由 Canvas 实际渲染结果自动生成，用来检查眼白裁剪、眼球追踪边界、眉眼差分和嘴型位置。`happy` 是柔和眯眼小笑，`excited` 使用更大的眼睛、珊瑚色大笑、强腮红与闪光，`success` 则保留原生眼睛结构，以轻微上视、上扬眉和克制笑嘴表达完成感，不再用肤色图层覆盖眼睛。
 
 ## 我能做什么
 
@@ -246,6 +248,7 @@ Windows 本地也可通过 `PLAYWRIGHT_EXECUTABLE_PATH` 指向已安装的 Chrom
 
 ## 项目文档
 
+- [English README](README.en.md)
 - [安全策略](SECURITY.md)
 - [隐私说明](PRIVACY.md)
 - [第三方声明](THIRD_PARTY_NOTICES.md)

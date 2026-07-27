@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file. The format 
 - README screenshots, privacy/security/third-party documentation, Vitest and five-viewport Playwright coverage.
 - Eleven layered facial expressions, including skeptical asymmetric eyes, bitter face, success smile, surprise, thinking and a subtle reduced-motion-aware smug sway.
 - Clearly differentiated curious and excited faces across Pixi, DOM fallback, peek-left and reduced-motion rendering.
+- A complete playful English README with direct Chinese/English navigation.
 
 ### Security
 
@@ -31,5 +32,6 @@ All notable changes to this project will be documented in this file. The format 
 - Replace the untouched built-in character preset with DS酱, use Hangzhou for the default weather prompt, and route the V4 trivia prompt through official-document retrieval.
 - Clip PixiJS pupil tracking inside borderless eye whites, preserve expression state across renderer startup, keep all mobile starter prompts visible, and make the model status bar open model settings.
 - Keep the strict production CSP while loading PixiJS's no-eval renderer compatibility layer; make DOM fallback eyes and speaking mouths match the original Pixi proportions.
+- Separate happy, excited and success in both Pixi and DOM fallback: gentle happy eyes, an unmistakably larger coral excited smile, and native open success eyes without a face-colored overlay.
 - Upgrade `cryptography` to 48.0.1, Redis to 8.0.1, pytest to 9.1.1, Vite to 8.1.5, Vitest to 4.1.10, TypeScript to 7.0.2 and the release workflows to their current major actions.
 - Add migration-upgrade regression coverage and keep npm/Python dependency audits in CI.

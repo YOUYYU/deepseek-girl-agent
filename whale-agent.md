@@ -47,12 +47,13 @@ Latest visual checkpoint:
 
 - The DOM fallback no longer draws a black background ring around the eye white.
 - The original Canvas pixel eye socket and dark iris contour were retained at the user's request.
-- The asset cache revision is `v14-ds-curious-csp-face`.
+- The asset cache revision is `v16-ds-success-eyes`.
 - Pupil movement remains integer-rounded and clipped inside the eye white.
 - `bitter` is now visibly different from `sad`: compressed eyes, raised inner brows and a wave-shaped bitter mouth.
 - `curious` now uses a raised single brow, fixed side gaze with constrained tracking, a small round mouth, a slight head tilt and no sparkle; `excited` keeps both raised brows, sparkle, strong blush and a coral smile.
+- `happy`, `excited` and `success` now have independent silhouettes: happy uses softened eyes and a gentle smile; excited uses larger eyes, a wider coral smile, stronger blush and the only sparkle; success keeps the native open-eye construction with a slight upward gaze, raised brows and a restrained smile, with no face-colored eye overlay.
 - A real reply containing `棘手` / `麻烦` was verified to select `bitter`; it is not overwritten by `sad`.
-- The current eleven-expression Canvas gallery is `docs/screenshots/expression-gallery.png` (101,508 bytes, regenerated 2026-07-27 22:09).
+- The current eleven-expression Canvas gallery is `docs/screenshots/expression-gallery.png` (102,153 bytes, regenerated 2026-07-28 01:36).
 
 ### Plan 3 - Security, release and GitHub delivery
 
@@ -129,7 +130,7 @@ Status: production files, docs, CI expansion, most tests and current-tree scanni
 - The production database is at `20260727_0007`.
 - Frontend Biome passed (47 checked files after the latest eye/expression changes).
 - Frontend Vitest: 38 passed.
-- Playwright core scenarios passed across `390x844`, `430x932`, `844x390`, `768x1024` and `1280x720`; the latest full run reported 12 passed with four opt-in screenshot tasks skipped.
+- Playwright core scenarios passed across `390x844`, `430x932`, `844x390`, `768x1024` and `1280x720`; the latest full run reported 13 passed with four opt-in screenshot tasks skipped.
 - Targeted Playwright coverage passes for real-reply `bitter` selection, Canvas-unavailable DOM fallback and curious/excited differentiation in both Pixi and fallback rendering.
 - The opt-in eleven-expression screenshot run passed and regenerated `expression-gallery.png`.
 - Frontend type checking passed with incremental cache disabled in the restricted Windows sandbox.
@@ -138,7 +139,8 @@ Status: production files, docs, CI expansion, most tests and current-tree scanni
 - `cryptography` is locked at 48.0.1, Redis at 8.0.1 and pytest at 9.1.1; the upgraded isolated-container backend run reported 38 passing tests.
 - Frontend and exported production Python dependency audits reported no known vulnerabilities. The earlier production image audit also passed; the post-upgrade in-image repeat was blocked by local egress review and remains covered by CI.
 - Current-tree Gitleaks passed after the v14 visual/CSP fix.
-- Development and production Compose were rebuilt from the latest visual source. Production is healthy at `http://localhost:8088`, migration `20260727_0007` is current, the static bundle contains `v14-ds-curious-csp-face`, Pixi stays active under the strict CSP, and SSE has `X-Accel-Buffering: no` with incremental chunks verified.
+- Production Compose was rebuilt from the final v16 source and is healthy at `http://localhost:8088`; migration `20260727_0007` is current, the static bundle contains `v16-ds-success-eyes`, Pixi stays active under the strict CSP, and API responses retain `X-Accel-Buffering: no`.
+- The latest verification after the happy/excited/success correction passed Ruff check/format, 38 backend tests on a fresh `0007` database, Biome, 38 Vitest tests, non-incremental TypeScript checks, a production Vite build, 13 Playwright scenarios, the opt-in expression gallery, the frontend production dependency audit, current-tree Gitleaks and full-history Gitleaks across 19 commits.
 - A temporary local account passed real DeepSeek V4 Flash streaming, cited V4 documentation RAG, warmed SearXNG search and Hangzhou Open-Meteo weather. It was permanently deleted through the UI; its known conversation and all three checkpoint tables were verified empty afterward.
 - A current-source Vite preview was left running at `http://127.0.0.1:4173` and returned HTTP 200 at the end of the latest session.
 

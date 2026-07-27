@@ -268,6 +268,14 @@ export class PixelDsChan extends PIXI.Container {
       return;
     }
 
+    if (this.expression === "success") {
+      rect(this.leftBrow, -16, -38, 4, 1, FACE_INK);
+      rect(this.leftBrow, -12, -37, 6, 1, FACE_INK);
+      rect(this.rightBrow, 8, -37, 6, 1, FACE_INK);
+      rect(this.rightBrow, 14, -38, 4, 1, FACE_INK);
+      return;
+    }
+
     const leftY = this.expression === "excited" ? -37 : -35;
     const rightY = this.expression === "excited" ? -37 : -35;
     rect(this.leftBrow, -15, leftY, 8, 1, FACE_INK);
@@ -280,37 +288,34 @@ export class PixelDsChan extends PIXI.Container {
     this.rightEye.scale.set(1);
     this.leftPupil.scale.set(1);
     this.rightPupil.scale.set(1);
+    this.leftPupil.visible = true;
+    this.rightPupil.visible = true;
     this.leftEye.position.set(-10, -24);
     this.rightEye.position.set(13, -24);
 
+    if (this.expression === "happy") {
+      this.leftEye.scale.set(1, 0.84);
+      this.rightEye.scale.set(1, 0.84);
+      this.leftEye.position.set(-10, -23);
+      this.rightEye.position.set(13, -23);
+      return;
+    }
+
+    if (this.expression === "excited") {
+      this.leftEye.scale.set(1.08);
+      this.rightEye.scale.set(1.08);
+      this.leftPupil.scale.set(1.08);
+      this.rightPupil.scale.set(1.08);
+      return;
+    }
+
     if (this.expression === "success") {
-      for (const centerX of [-10, 13]) {
-        poly(
-          this.expressionEyes,
-          [
-            centerX - 7,
-            -30,
-            centerX - 5,
-            -32,
-            centerX + 5,
-            -32,
-            centerX + 7,
-            -29,
-            centerX + 7,
-            -18,
-            centerX + 5,
-            -16,
-            centerX - 5,
-            -16,
-            centerX - 7,
-            -19,
-          ],
-          FACE_SKIN,
-        );
-        rect(this.expressionEyes, centerX - 5, -24, 3, 1, FACE_INK);
-        rect(this.expressionEyes, centerX - 2, -23, 5, 1, FACE_INK);
-        rect(this.expressionEyes, centerX + 3, -24, 3, 1, FACE_INK);
-      }
+      this.leftEye.scale.set(0.98, 0.92);
+      this.rightEye.scale.set(0.98, 0.92);
+      this.leftPupil.scale.set(0.9);
+      this.rightPupil.scale.set(0.9);
+      this.leftEye.position.set(-10, -23);
+      this.rightEye.position.set(13, -23);
       return;
     }
 
@@ -342,15 +347,26 @@ export class PixelDsChan extends PIXI.Container {
   private drawMouth() {
     this.mouth.clear();
     if (this.mouthRatio < 0.18) {
-      if (
-        this.expression === "success" ||
-        this.expression === "happy" ||
-        this.expression === "excited"
-      ) {
+      if (this.expression === "happy") {
         rect(this.mouth, -4, -16, 2, 1, FACE_INK);
         rect(this.mouth, -2, -15, 8, 1, FACE_INK);
         rect(this.mouth, 6, -16, 2, 1, FACE_INK);
         rect(this.mouth, -1, -14, 6, 1, CORAL);
+        return;
+      }
+      if (this.expression === "excited") {
+        rect(this.mouth, -5, -16, 2, 1, FACE_INK);
+        rect(this.mouth, -3, -15, 11, 1, FACE_INK);
+        rect(this.mouth, 8, -16, 2, 1, FACE_INK);
+        rect(this.mouth, -2, -14, 9, 2, CORAL);
+        rect(this.mouth, 0, -12, 5, 1, 0xffb6b0);
+        return;
+      }
+      if (this.expression === "success") {
+        rect(this.mouth, -3, -15, 2, 1, FACE_INK);
+        rect(this.mouth, -1, -14, 6, 1, FACE_INK);
+        rect(this.mouth, 5, -15, 2, 1, FACE_INK);
+        rect(this.mouth, 0, -13, 4, 1, CORAL);
         return;
       }
       if (this.expression === "bitter") {
@@ -495,17 +511,18 @@ export class PixelDsChan extends PIXI.Container {
     }
 
     const blinking = now < this.blinkUntil;
-    const smilingWithEyes = this.expression === "success";
-    this.leftEye.visible = !blinking && !smilingWithEyes;
-    this.rightEye.visible = !blinking && !smilingWithEyes;
+    this.leftEye.visible = !blinking;
+    this.rightEye.visible = !blinking;
     this.expressionEyes.visible = !blinking;
     this.closedEyes.visible = blinking;
 
     const tracking = this.reducedMotion ? 0 : 1;
     const expressionGazeX = this.expression === "curious" ? 1 : 0;
+    const expressionGazeY = this.expression === "success" ? -0.7 : 0;
     this.pupilX +=
       (this.pointerX * 2 * tracking + expressionGazeX - this.pupilX) * 0.4;
-    this.pupilY += (this.pointerY * 1.5 * tracking - this.pupilY) * 0.4;
+    this.pupilY +=
+      (this.pointerY * 1.5 * tracking + expressionGazeY - this.pupilY) * 0.4;
     const pupilX = Math.max(-2, Math.min(2, Math.round(this.pupilX)));
     const pupilY = Math.max(-1, Math.min(1, Math.round(this.pupilY)));
     this.leftPupil.position.set(pupilX, pupilY);
@@ -534,18 +551,25 @@ export class PixelDsChan extends PIXI.Container {
     this.expression = expression;
     this.expressionStartedAt = performance.now();
     this.cheeks.alpha =
-      expression === "happy" ||
-      expression === "excited" ||
-      expression === "success"
-        ? 0.95
-        : expression === "smug"
-          ? 0.72
-          : 0.3;
-    this.sparkle.visible = expression === "excited" || expression === "success";
+      expression === "excited"
+        ? 1
+        : expression === "success"
+          ? 0.8
+          : expression === "happy"
+            ? 0.72
+            : expression === "smug"
+              ? 0.72
+              : 0.3;
+    this.sparkle.visible = expression === "excited";
     this.character.rotation = this.getBaseRotation();
     this.drawBrows();
     this.drawExpressionEyes();
     this.drawMouth();
+
+    this.leftEye.visible = true;
+    this.rightEye.visible = true;
+    this.expressionEyes.visible = true;
+    this.closedEyes.visible = false;
   }
 
   setReducedMotion(reduced: boolean) {

@@ -197,7 +197,70 @@ test("keeps curious and excited visually distinct in the DOM fallback", async ({
   await expect(fallback).not.toHaveCSS("transform", "none");
 });
 
-test("renders different Pixi frames for curious and excited", async ({
+test("keeps happy, excited, and success distinct in the DOM fallback", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      value: () => null,
+    });
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await installApi(page, { longHistory: false });
+
+  await page.goto("/?expression=happy");
+  const fallback = page.locator(".avatar-fallback");
+  const eye = page.locator(".avatar-fallback-eye-left");
+  const mouth = page.locator(".avatar-fallback-mouth");
+  await expect(fallback).toHaveAttribute("data-expression", "happy");
+  const happyEyeHeight = await eye.evaluate(
+    (element) => element.getBoundingClientRect().height,
+  );
+  const happyMouthWidth = await mouth.evaluate(
+    (element) => element.getBoundingClientRect().width,
+  );
+
+  await page.goto("/?expression=excited");
+  await expect(fallback).toHaveAttribute("data-expression", "excited");
+  await expect(page.locator(".avatar-fallback-sparkle")).toHaveCSS(
+    "display",
+    "block",
+  );
+  const excitedEyeHeight = await eye.evaluate(
+    (element) => element.getBoundingClientRect().height,
+  );
+  const excitedMouthWidth = await mouth.evaluate(
+    (element) => element.getBoundingClientRect().width,
+  );
+  await expect(mouth).toHaveCSS("background-color", "rgb(19, 20, 36)");
+  expect(excitedEyeHeight).toBeGreaterThan(happyEyeHeight * 1.15);
+  expect(excitedMouthWidth).toBeGreaterThan(happyMouthWidth * 1.2);
+
+  await page.goto("/?expression=success");
+  await expect(fallback).toHaveAttribute("data-expression", "success");
+  await expect(page.locator(".avatar-fallback-sparkle")).toHaveCSS(
+    "display",
+    "none",
+  );
+  await expect(eye).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  const successEyeMark = await eye.evaluate(
+    (element) => getComputedStyle(element, "::before").content,
+  );
+  const successEyeHeight = await eye.evaluate(
+    (element) => element.getBoundingClientRect().height,
+  );
+  await expect(eye.locator("i")).toHaveCSS("display", "block");
+  const successMouthWidth = await mouth.evaluate(
+    (element) => element.getBoundingClientRect().width,
+  );
+  expect(successEyeMark).toBe("none");
+  expect(successEyeHeight).toBeGreaterThan(happyEyeHeight * 1.05);
+  expect(successEyeHeight).toBeLessThan(excitedEyeHeight * 0.95);
+  expect(successMouthWidth).toBeLessThan(excitedMouthWidth * 0.8);
+});
+
+test("renders different Pixi frames for happy, excited, curious, and success", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -206,16 +269,26 @@ test("renders different Pixi frames for curious and excited", async ({
   await page.setViewportSize({ width: 1280, height: 720 });
   await installApi(page, { longHistory: false });
 
-  await page.goto("/?expression=excited");
+  await page.goto("/?expression=happy");
   const avatar = page.locator(".avatar-canvas");
   await expect(avatar).toHaveAttribute("data-avatar-renderer", "pixi");
+  await expect(avatar).toHaveAttribute("data-expression", "happy");
+  const happy = await avatar.screenshot();
+
+  await page.goto("/?expression=excited");
   await expect(avatar).toHaveAttribute("data-expression", "excited");
   const excited = await avatar.screenshot();
 
   await page.goto("/?expression=curious");
   await expect(avatar).toHaveAttribute("data-expression", "curious");
   const curious = await avatar.screenshot();
+  await page.goto("/?expression=success");
+  await expect(avatar).toHaveAttribute("data-expression", "success");
+  const success = await avatar.screenshot();
+  expect(happy.equals(excited)).toBe(false);
   expect(curious.equals(excited)).toBe(false);
+  expect(success.equals(happy)).toBe(false);
+  expect(success.equals(excited)).toBe(false);
 });
 
 test("selects the smug differential expression from reply copy", async ({
