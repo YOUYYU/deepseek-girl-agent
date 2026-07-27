@@ -12,6 +12,7 @@ from pydantic import SecretStr
 
 from ..catalog import get_model_catalog, validate_model
 from ..config import get_settings
+from ..context_policy import APP_MAX_OUTPUT_TOKENS
 from ..errors import APIError
 from ..key_crypto import decrypt_api_key
 from ..models import User
@@ -33,7 +34,8 @@ def get_llm_for_user(user: User) -> ChatOpenAI:
         api_key=SecretStr(api_key),
         base_url=settings.deepseek_base_url.rstrip("/"),
         timeout=settings.upstream_timeout_seconds,
-        max_retries=1,
+        max_retries=0,
+        max_tokens=APP_MAX_OUTPUT_TOKENS,
         streaming=True,
     )
 
@@ -66,3 +68,27 @@ def translate_model_error(exc: Exception) -> APIError:
                 "DeepSeek could not be reached. Try again later.",
             )
     return APIError(502, "DEEPSEEK_REQUEST_FAILED", "The model request failed.")
+
+
+def translate_model_error_chain(exc: BaseException) -> APIError | None:
+    pending = [exc]
+    seen: set[int] = set()
+    model_error_types = (APIConnectionError, APITimeoutError, APIStatusError)
+
+    while pending:
+        current = pending.pop()
+        identity = id(current)
+        if identity in seen:
+            continue
+        seen.add(identity)
+
+        if isinstance(current, model_error_types):
+            return translate_model_error(current)
+        if isinstance(current, BaseExceptionGroup):
+            pending.extend(current.exceptions)
+        if current.__cause__ is not None:
+            pending.append(current.__cause__)
+        if current.__context__ is not None:
+            pending.append(current.__context__)
+
+    return None

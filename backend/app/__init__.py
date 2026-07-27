@@ -1,1 +1,1 @@
-"""Whale Girl Agent backend package."""
+"""DS酱 Agent backend package."""

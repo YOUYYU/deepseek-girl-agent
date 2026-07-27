@@ -3,6 +3,12 @@ from langchain.agents import create_agent
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 
+from app.agent.graph import (
+    SUMMARY_PREFIX,
+    _metadata_request_id,
+    _summary_from_state,
+    _trim_complete_turns,
+)
 from app.agent.tools import calculate
 
 
@@ -12,6 +18,53 @@ class ToolCapableFakeModel(FakeMessagesListChatModel):
         return self
 
 
+def test_empty_checkpoint_metadata_has_no_request_id() -> None:
+    assert _metadata_request_id(None) is None
+    assert _metadata_request_id({}) is None
+    assert _metadata_request_id({"request_id": "request-1"}) == "request-1"
+
+
+def test_summary_boundary_advances_once_to_the_last_removed_sequence() -> None:
+    messages = [
+        HumanMessage(
+            content=f"{SUMMARY_PREFIX}new durable summary",
+            additional_kwargs={"lc_source": "summarization"},
+        ),
+        HumanMessage(content="retained user", additional_kwargs={"lc_sequence": 11}),
+        AIMessage(content="retained assistant", additional_kwargs={"lc_sequence": 12}),
+    ]
+
+    assert _summary_from_state(
+        messages,
+        previous_summary="old summary",
+        previous_boundary=4,
+    ) == ("new durable summary", 10)
+    assert (
+        _summary_from_state(
+            messages,
+            previous_summary="new durable summary",
+            previous_boundary=10,
+        )
+        is None
+    )
+
+
+def test_emergency_trim_keeps_complete_recent_turns() -> None:
+    messages = [
+        HumanMessage(content="old user " * 200),
+        AIMessage(content="old assistant " * 200),
+        HumanMessage(content="recent user " * 200),
+        AIMessage(content="recent assistant " * 200),
+    ]
+
+    trimmed = _trim_complete_turns(messages, max_tokens=300)
+
+    assert [message.content for message in trimmed] == [
+        messages[2].content,
+        messages[3].content,
+    ]
+
+
 @pytest.mark.asyncio
 async def test_langgraph_multimode_stream_contract() -> None:
     model = FakeMessagesListChatModel(responses=[AIMessage(content="offline reply")])
@@ -19,9 +72,10 @@ async def test_langgraph_multimode_stream_contract() -> None:
 
     message_chunks: list[str] = []
     model_updates: list[AIMessage] = []
+    state_messages: list[object] = []
     async for mode, payload in graph.astream(
         {"messages": [HumanMessage(content="hello")]},
-        stream_mode=["messages", "updates"],
+        stream_mode=["messages", "updates", "values"],
     ):
         if mode == "messages":
             chunk, metadata = payload
@@ -34,11 +88,15 @@ async def test_langgraph_multimode_stream_contract() -> None:
                 final = update["messages"][-1]
                 if isinstance(final, AIMessage):
                     model_updates.append(final)
+        elif mode == "values":
+            state_messages = payload.get("messages", [])
 
     assert "".join(message_chunks) == "offline reply"
     assert len(model_updates) == 1
     assert model_updates[0].content == "offline reply"
     assert model_updates[0].tool_calls == []
+    assert isinstance(state_messages[-1], AIMessage)
+    assert state_messages[-1].content == "offline reply"
 
 
 @pytest.mark.asyncio

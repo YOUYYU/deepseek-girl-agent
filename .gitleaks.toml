@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore local dependency caches and the Git-ignored runtime environment."
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.pnpm-store/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)backend/\.venv/''',
+]

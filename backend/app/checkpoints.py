@@ -26,15 +26,22 @@ async def checkpoint_saver() -> AsyncIterator[AsyncPostgresSaver]:
     )
     await pool.open()
     try:
-        yield AsyncPostgresSaver(pool)
+        saver = AsyncPostgresSaver(pool)
+        await saver.setup()
+        yield saver
     finally:
         await pool.close()
 
 
-async def delete_user_checkpoint(user_id: uuid.UUID) -> None:
+async def delete_conversation_checkpoint(conversation_id: uuid.UUID) -> None:
     try:
         async with AsyncPostgresSaver.from_conn_string(checkpoint_url()) as saver:
-            await saver.adelete_thread(str(user_id))
+            await saver.adelete_thread(str(conversation_id))
     except UndefinedTable:
         # Wave 2 can run before the independent LangGraph checkpoint setup.
         return
+
+
+async def delete_conversation_checkpoints(conversation_ids: list[uuid.UUID]) -> None:
+    for conversation_id in conversation_ids:
+        await delete_conversation_checkpoint(conversation_id)

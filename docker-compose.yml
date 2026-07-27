@@ -7,6 +7,10 @@ services:
       dockerfile: frontend/Dockerfile.dev
     command: pnpm dev --host 0.0.0.0
     working_dir: /workspace/frontend
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+      CI: "true"
+      VITE_USE_POLLING: "true"
     ports:
       - "5173:5173"
     volumes:
@@ -21,19 +25,24 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    command: uvicorn app.main:app --app-dir backend --reload --host 0.0.0.0 --port 8000
+    command: >-
+      uvicorn app.main:app --app-dir backend --reload --reload-dir backend/app
+      --host 0.0.0.0 --port 8000
     environment:
       DATABASE_URL: postgresql+asyncpg://whale:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/whale
       REDIS_URL: redis://redis:6379/0
+      WATCHFILES_FORCE_POLLING: "true"
+      WATCHFILES_POLL_DELAY_MS: "250"
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
       FERNET_KEY: ${FERNET_KEY:?FERNET_KEY is required}
       FERNET_PREVIOUS_KEYS: ${FERNET_PREVIOUS_KEYS:-}
       CORS_ORIGINS: http://localhost:5173
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
-      ALLOWED_DEEPSEEK_MODELS: ${ALLOWED_DEEPSEEK_MODELS:-deepseek-chat,deepseek-reasoner}
+      ALLOWED_DEEPSEEK_MODELS: ${ALLOWED_DEEPSEEK_MODELS:-deepseek-v4-flash,deepseek-v4-pro}
       MODEL_CATALOG_PATH: backend/config/models.json
       MAX_USERS: ${MAX_USERS:-1000}
+      MAX_CONVERSATIONS_PER_USER: ${MAX_CONVERSATIONS_PER_USER:-50}
       MAX_CONCURRENT_CHATS: ${MAX_CONCURRENT_CHATS:-10}
       DAILY_MESSAGES_PER_USER: ${DAILY_MESSAGES_PER_USER:-100}
       AUTH_RATE_WINDOW_SECONDS: ${AUTH_RATE_WINDOW_SECONDS:-300}

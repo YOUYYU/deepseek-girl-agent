@@ -2,13 +2,15 @@ from collections.abc import Iterable
 
 import httpx
 import pytest
+from openai import AuthenticationError
 
-from app.agent.llm import get_llm_for_user
-from app.agent.prompt import SYSTEM_PROMPT
+from app.agent.llm import get_llm_for_user, translate_model_error_chain
+from app.agent.prompt import DEFAULT_MAIN_PROMPT
 from app.agent.tool_results import ToolSource, deduplicate_sources, safe_public_url
 from app.agent.tools import (
     calculate_result,
     current_time_result,
+    deepseek_v4_docs_result,
     weather_result,
     web_search_result,
 )
@@ -33,8 +35,9 @@ class FakeResponse:
 
 
 class FakeClient:
-    def __init__(self, responses: Iterable[FakeResponse]) -> None:
+    def __init__(self, responses: Iterable[FakeResponse | Exception]) -> None:
         self.responses = iter(responses)
+        self.calls = 0
 
     async def __aenter__(self) -> "FakeClient":
         return self
@@ -44,16 +47,42 @@ class FakeClient:
 
     async def get(self, url: str, **kwargs: object) -> FakeResponse:
         del url, kwargs
-        return next(self.responses)
+        self.calls += 1
+        response = next(self.responses)
+        if isinstance(response, Exception):
+            raise response
+        return response
 
 
 def test_prompt_and_safe_calculator_boundaries() -> None:
-    assert 300 <= len(SYSTEM_PROMPT) <= 600
-    assert "虚构" in SYSTEM_PROMPT
+    assert 300 <= len(DEFAULT_MAIN_PROMPT) <= 1000
+    assert "你是“DS酱”" in DEFAULT_MAIN_PROMPT
+    assert "免责声明" not in DEFAULT_MAIN_PROMPT
+    assert "DS酱" in DEFAULT_MAIN_PROMPT
+    assert "不要使用 Emoji" in DEFAULT_MAIN_PROMPT
+    assert "DeepSeek V4 官方文档检索" in DEFAULT_MAIN_PROMPT
     assert calculate_result("2 + 3 * 4").summary.endswith("= 14")
     assert calculate_result("__import__('os').system('id')").degraded is True
     assert calculate_result("2 ** 99").degraded is True
     assert calculate_result("1 / 0").degraded is True
+
+
+def test_deepseek_v4_docs_retrieval_has_cited_official_sources() -> None:
+    model_result = deepseek_v4_docs_result("DeepSeek V4 的上下文和最大输出是多少？")
+    assert model_result.degraded is False
+    assert "1M tokens" in model_result.summary
+    assert "384K tokens" in model_result.summary
+    assert model_result.sources[0].url == ("https://api-docs.deepseek.com/quick_start/pricing/")
+
+    thinking_result = deepseek_v4_docs_result("思考模式的 reasoning_effort 怎么设置？")
+    assert "reasoning_effort" in thinking_result.summary
+    assert any(source.url.endswith("/guides/thinking_mode") for source in thinking_result.sources)
+
+
+def test_deepseek_v4_docs_retrieval_degrades_without_a_match() -> None:
+    result = deepseek_v4_docs_result("番茄应该如何浇水")
+    assert result.degraded is True
+    assert result.sources == ()
 
 
 def test_public_source_validation_and_deduplication() -> None:
@@ -109,6 +138,70 @@ async def test_search_sanitizes_and_deduplicates_results(
 
 
 @pytest.mark.asyncio
+async def test_search_retries_one_transient_failure_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    request = httpx.Request("GET", "https://search.test/search")
+    client = FakeClient(
+        [
+            httpx.ReadTimeout("temporary timeout", request=request),
+            FakeResponse(
+                {
+                    "results": [
+                        {
+                            "title": "Recovered result",
+                            "content": "Available after one retry",
+                            "url": "https://example.com/recovered",
+                        }
+                    ]
+                }
+            ),
+        ]
+    )
+    monkeypatch.setattr("app.agent.tools.httpx.AsyncClient", lambda **kwargs: client)
+
+    result = await web_search_result("retry once")
+
+    assert result.degraded is False
+    assert client.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_search_retries_empty_unresponsive_engine_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = FakeClient(
+        [
+            FakeResponse(
+                {
+                    "results": [],
+                    "unresponsive_engines": [["duckduckgo", "timeout"]],
+                }
+            ),
+            FakeResponse(
+                {
+                    "results": [
+                        {
+                            "title": "FastAPI - FastAPI",
+                            "content": "Recovered after SearXNG warmed up",
+                            "url": "https://fastapi.tiangolo.com/",
+                        }
+                    ],
+                    "unresponsive_engines": [],
+                }
+            ),
+        ]
+    )
+    monkeypatch.setattr("app.agent.tools.httpx.AsyncClient", lambda **kwargs: client)
+
+    result = await web_search_result("FastAPI official docs")
+
+    assert result.degraded is False
+    assert result.sources == (ToolSource("FastAPI - FastAPI", "https://fastapi.tiangolo.com/"),)
+    assert client.calls == 2
+
+
+@pytest.mark.asyncio
 async def test_weather_and_time_results_are_structured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -139,7 +232,11 @@ async def test_weather_and_time_results_are_structured(
 
 
 def test_llm_factory_requires_key_and_server_catalog_model() -> None:
-    user = User(username="agent_user", hashed_password="unused", deepseek_model="deepseek-chat")
+    user = User(
+        username="agent_user",
+        hashed_password="unused",
+        deepseek_model="deepseek-v4-flash",
+    )
     with pytest.raises(APIError) as missing_key:
         get_llm_for_user(user)
     assert missing_key.value.code == "API_KEY_REQUIRED"
@@ -150,8 +247,29 @@ def test_llm_factory_requires_key_and_server_catalog_model() -> None:
         get_llm_for_user(user)
     assert invalid_model.value.code == "MODEL_NOT_ALLOWED"
 
-    user.deepseek_model = "deepseek-chat"
+    user.deepseek_model = "deepseek-v4-flash"
     llm = get_llm_for_user(user)
-    assert llm.model_name == "deepseek-chat"
+    assert llm.model_name == "deepseek-v4-flash"
     assert llm.streaming is True
+    assert llm.max_retries == 0
     assert llm.openai_api_key.get_secret_value() == "test-user-owned-key"
+
+
+def test_model_error_translation_unwraps_exception_groups() -> None:
+    request = httpx.Request("POST", "https://api.deepseek.com/chat/completions")
+    response = httpx.Response(401, request=request)
+    authentication_error = AuthenticationError(
+        "invalid key",
+        response=response,
+        body={"error": {"message": "invalid key"}},
+    )
+    wrapped = ExceptionGroup(
+        "agent stream failed",
+        [RuntimeError("sibling task stopped"), authentication_error],
+    )
+
+    translated = translate_model_error_chain(wrapped)
+
+    assert translated is not None
+    assert translated.code == "DEEPSEEK_KEY_REJECTED"
+    assert translate_model_error_chain(RuntimeError("database failed")) is None

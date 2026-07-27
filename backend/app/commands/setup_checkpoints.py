@@ -1,8 +1,12 @@
 import asyncio
+import sys
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from ..checkpoints import checkpoint_url
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 async def setup_checkpoints() -> None:

@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = Field(default=False, validation_alias="COOKIE_SECURE")
     cookie_domain: str | None = Field(default=None, validation_alias="COOKIE_DOMAIN")
     allowed_deepseek_models: Annotated[list[str], NoDecode] = Field(
-        default=["deepseek-chat", "deepseek-reasoner"],
+        default=[
+            "deepseek-v4-flash",
+            "deepseek-v4-pro",
+        ],
         validation_alias="ALLOWED_DEEPSEEK_MODELS",
     )
     model_catalog_path: str = Field(
@@ -33,6 +36,9 @@ class Settings(BaseSettings):
         validation_alias="MODEL_CATALOG_PATH",
     )
     max_users: int = Field(default=1000, validation_alias="MAX_USERS")
+    max_conversations_per_user: int = Field(
+        default=50, validation_alias="MAX_CONVERSATIONS_PER_USER"
+    )
     max_concurrent_chats: int = Field(default=10, validation_alias="MAX_CONCURRENT_CHATS")
     daily_messages_per_user: int = Field(default=100, validation_alias="DAILY_MESSAGES_PER_USER")
     access_token_minutes: int = Field(default=15, validation_alias="ACCESS_TOKEN_MINUTES")
@@ -107,6 +113,7 @@ class Settings(BaseSettings):
 
     @field_validator(
         "max_users",
+        "max_conversations_per_user",
         "max_concurrent_chats",
         "daily_messages_per_user",
         "access_token_minutes",

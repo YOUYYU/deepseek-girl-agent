@@ -34,7 +34,9 @@ async def _register(
 async def test_register_refresh_replay_and_logout(client: httpx.AsyncClient) -> None:
     access_token, body = await _register(client, username="Alice")
     assert body["user"]["username"] == "alice"
+    assert body["user"]["model"] == "deepseek-v4-flash"
     assert body["user"]["api_key_configured"] is False
+    assert body["user"]["onboarding_completed"] is False
     assert "whale_refresh" in client.cookies
     cookie = next(cookie for cookie in client.cookies.jar if cookie.name == "whale_refresh")
     assert cookie.path == "/api/auth"
@@ -45,6 +47,18 @@ async def test_register_refresh_replay_and_logout(client: httpx.AsyncClient) -> 
     assert me.status_code == 200
     assert me.headers["x-content-type-options"] == "nosniff"
     assert me.headers["cache-control"] == "no-store"
+
+    onboarding = await client.put(
+        "/api/auth/me/onboarding",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={"completed": True},
+    )
+    assert onboarding.status_code == 200
+    assert onboarding.json()["onboarding_completed"] is True
+    persisted = await client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {access_token}"}
+    )
+    assert persisted.json()["onboarding_completed"] is True
 
     old_refresh = _refresh_cookie(client)
     invalid_origin = await client.post(
@@ -122,7 +136,7 @@ async def test_settings_encrypt_key_and_account_deletion(
     updated = await client.put(
         "/api/auth/me/settings",
         headers=headers,
-        json={"model": "deepseek-reasoner", "api_key": raw_key},
+        json={"model": "deepseek-v4-pro", "api_key": raw_key},
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["api_key_configured"] is True

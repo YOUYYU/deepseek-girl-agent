@@ -17,10 +17,12 @@ from ..auth import (
 from ..cache import get_redis
 from ..catalog import default_model
 from ..config import get_settings
+from ..context_policy import default_context_policy
 from ..dependencies import CurrentUser, DatabaseSession
 from ..errors import APIError
 from ..models import RefreshSession, User
-from ..schemas import AuthResponse, Credentials, UserPublic
+from ..presets import conversation_from_preset, create_default_preset
+from ..schemas import AuthResponse, Credentials, OnboardingUpdate, UserPublic
 from ..security import client_ip, enforce_rate_limit, require_allowed_origin
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
@@ -34,6 +36,7 @@ def _public_user(user: User) -> UserPublic:
         model=user.deepseek_model,
         timezone=user.timezone,
         api_key_configured=user.encrypted_api_key is not None,
+        onboarding_completed=user.onboarding_completed,
         created_at=user.created_at,
     )
 
@@ -115,7 +118,9 @@ async def register(
         username=username,
         hashed_password=password_hash,
         deepseek_model=default_model(),
+        context_policy=default_context_policy(),
     )
+    default_preset = create_default_preset(user)
     token, refresh_session = _new_refresh_session(user.id)
 
     try:
@@ -132,11 +137,17 @@ async def register(
                     "Registration is temporarily unavailable.",
                 )
             session.add(user)
+            session.add(default_preset)
+            await session.flush()
+            session.add(conversation_from_preset(user, default_preset))
             session.add(refresh_session)
             await session.flush()
             await session.refresh(user)
     except IntegrityError as exc:
-        raise APIError(409, "USERNAME_TAKEN", "That username is unavailable.") from exc
+        constraint_name = getattr(exc.orig, "constraint_name", None)
+        if constraint_name in {"users_username_key", "uq_users_username"}:
+            raise APIError(409, "USERNAME_TAKEN", "That username is unavailable.") from exc
+        raise
 
     _set_refresh_cookie(response, token.raw_token, token.expires_at)
     return _auth_response(user)
@@ -277,4 +288,16 @@ async def logout(
 
 @router.get("/me", response_model=UserPublic)
 async def me(user: CurrentUser) -> UserPublic:
+    return _public_user(user)
+
+
+@router.put("/me/onboarding", response_model=UserPublic)
+async def update_onboarding(
+    payload: OnboardingUpdate,
+    user: CurrentUser,
+    session: DatabaseSession,
+) -> UserPublic:
+    user.onboarding_completed = payload.completed
+    await session.commit()
+    await session.refresh(user)
     return _public_user(user)

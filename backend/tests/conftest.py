@@ -1,6 +1,9 @@
+import asyncio
+import sys
 from collections.abc import AsyncIterator
 
 import httpx
+import pytest
 import pytest_asyncio
 
 from app.cache import create_redis_client
@@ -8,9 +11,15 @@ from app.database import engine
 from app.main import app
 from app.models import Base
 
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 
 @pytest_asyncio.fixture(autouse=True)
-async def clean_state() -> AsyncIterator[None]:
+async def clean_state(request: pytest.FixtureRequest) -> AsyncIterator[None]:
+    if request.node.get_closest_marker("no_state_cleanup") is not None:
+        yield
+        return
     redis = create_redis_client()
     await redis.flushdb()
     async with engine.begin() as connection:

@@ -1,0 +1,16 @@
+.git
+.agents
+.env
+.env.*
+.pnpm-store
+node_modules
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/dist
+coverage
+playwright-report
+test-results
+.omo

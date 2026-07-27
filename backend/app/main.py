@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api.auth_routes import router as auth_router
 from .api.chat_routes import router as chat_router
+from .api.preset_routes import router as preset_router
 from .api.settings_routes import router as settings_router
 from .cache import create_redis_client
 from .checkpoints import checkpoint_saver
@@ -33,7 +34,7 @@ async def lifespan(app: FastAPI):
 
 
 settings = get_settings()
-app = FastAPI(title="Whale Girl Agent API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="DS酱 Agent API", version="0.1.0", lifespan=lifespan)
 app.add_exception_handler(APIError, api_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
@@ -48,6 +49,7 @@ app.add_middleware(RequestSecurityMiddleware)
 app.include_router(auth_router)
 app.include_router(settings_router)
 app.include_router(chat_router)
+app.include_router(preset_router)
 
 
 @app.get("/health")

@@ -1,0 +1,132 @@
+name: whale-girl-agent
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: alembic -c backend/alembic.ini upgrade head
+    environment: &backend-environment
+      DATABASE_URL: postgresql+asyncpg://whale:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/whale
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+      FERNET_KEY: ${FERNET_KEY:?FERNET_KEY is required}
+      FERNET_PREVIOUS_KEYS: ${FERNET_PREVIOUS_KEYS:-}
+      CORS_ORIGINS: ${APP_ORIGIN:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      ALLOWED_DEEPSEEK_MODELS: deepseek-v4-flash,deepseek-v4-pro
+      MODEL_CATALOG_PATH: backend/config/models.json
+      MAX_USERS: ${MAX_USERS:-1000}
+      MAX_CONVERSATIONS_PER_USER: ${MAX_CONVERSATIONS_PER_USER:-50}
+      MAX_CONCURRENT_CHATS: ${MAX_CONCURRENT_CHATS:-10}
+      DAILY_MESSAGES_PER_USER: ${DAILY_MESSAGES_PER_USER:-100}
+      AUTH_RATE_WINDOW_SECONDS: ${AUTH_RATE_WINDOW_SECONDS:-300}
+      REGISTER_RATE_LIMIT: ${REGISTER_RATE_LIMIT:-10}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-20}
+      REFRESH_RATE_LIMIT: ${REFRESH_RATE_LIMIT:-120}
+      DEEPSEEK_BASE_URL: https://api.deepseek.com
+      UPSTREAM_TIMEOUT_SECONDS: ${UPSTREAM_TIMEOUT_SECONDS:-20}
+      SEARXNG_URL: http://searxng:8080
+      TOOL_TIMEOUT_SECONDS: ${TOOL_TIMEOUT_SECONDS:-10}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    logging: *default-logging
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers ${BACKEND_WORKERS:-2}
+    environment: *backend-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      searxng:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    environment:
+      POSTGRES_DB: whale
+      POSTGRES_USER: whale
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whale -d whale"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+
+  redis:
+    image: public.ecr.aws/docker/library/redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+
+  searxng:
+    image: ghcr.io/searxng/searxng:latest
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?SEARXNG_SECRET is required}
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - searxng_cache:/var/cache/searxng
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  searxng_cache:

@@ -1,1 +1,1 @@
-"""Whale Girl agent construction and free tool integrations."""
+"""DS酱 agent construction and cited tool integrations."""

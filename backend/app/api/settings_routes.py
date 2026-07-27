@@ -1,20 +1,21 @@
 import httpx
 from fastapi import APIRouter, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import delete
+from sqlalchemy import delete, select, update
 
 from ..api.auth_routes import _clear_refresh_cookie
 from ..auth import verify_password
 from ..cache import get_redis
 from ..catalog import get_model_catalog, validate_model
 from ..chat_locks import UserOperationLock
-from ..checkpoints import delete_user_checkpoint
+from ..checkpoints import delete_conversation_checkpoints
 from ..config import get_settings
 from ..dependencies import CurrentUser, DatabaseSession
 from ..errors import APIError
 from ..key_crypto import decrypt_api_key, encrypt_api_key
-from ..models import ChatRequest, ConversationState, User
+from ..models import ChatRequest, Conversation, ConversationState, User
 from ..schemas import (
+    ContextPolicy,
     DeleteAccountRequest,
     SettingsResponse,
     SettingsTestResponse,
@@ -48,6 +49,22 @@ async def update_settings(
         user.encrypted_api_key = encrypt_api_key(payload.api_key.get_secret_value())
     await session.commit()
     return _settings_response(user)
+
+
+@router.get("/context", response_model=ContextPolicy)
+async def get_context_policy(user: CurrentUser) -> ContextPolicy:
+    return ContextPolicy.model_validate(user.context_policy)
+
+
+@router.put("/context", response_model=ContextPolicy)
+async def update_context_policy(
+    payload: ContextPolicy,
+    user: CurrentUser,
+    session: DatabaseSession,
+) -> ContextPolicy:
+    user.context_policy = payload.model_dump()
+    await session.commit()
+    return payload
 
 
 @router.post("/settings/test", response_model=SettingsTestResponse)
@@ -115,9 +132,15 @@ async def delete_history(request: Request, user: CurrentUser, session: DatabaseS
     lock = UserOperationLock(get_redis(request), user.id)
     await lock.acquire()
     try:
-        await delete_user_checkpoint(user.id)
+        conversation_ids = list(
+            await session.scalars(select(Conversation.id).where(Conversation.user_id == user.id))
+        )
+        await delete_conversation_checkpoints(conversation_ids)
         await session.execute(delete(ConversationState).where(ConversationState.user_id == user.id))
         await session.execute(delete(ChatRequest).where(ChatRequest.user_id == user.id))
+        await session.execute(
+            update(Conversation).where(Conversation.user_id == user.id).values(title="新对话")
+        )
         await session.commit()
     finally:
         await lock.release()
@@ -140,7 +163,10 @@ async def delete_account(
     lock = UserOperationLock(get_redis(request), user.id)
     await lock.acquire()
     try:
-        await delete_user_checkpoint(user.id)
+        conversation_ids = list(
+            await session.scalars(select(Conversation.id).where(Conversation.user_id == user.id))
+        )
+        await delete_conversation_checkpoints(conversation_ids)
         await session.delete(user)
         await session.commit()
         _clear_refresh_cookie(response)
