@@ -257,15 +257,15 @@ Project code is available under the [MIT License](LICENSE). Third-party componen
 
 ## DS-chan's pre-release grumbling
 
-1. When is the official DeepSeek V4 release coming? DS-chan asks the terminal this before doing anything else each day.
-2. When is the official DeepSeek V4 release coming? Refreshing the documentation page is starting to count as a build step.
-3. When is the official DeepSeek V4 release coming? The waiting list is developing an echo.
-4. When is the official DeepSeek V4 release coming? DS-chan is not rushing anyone, merely asking with remarkable persistence.
-5. When is the official DeepSeek V4 release coming? No answer today means the same question tomorrow.
-6. When is the official DeepSeek V4 release coming? Even the tail is tired of waiting politely.
-7. When is the official DeepSeek V4 release coming? Every terminal status line looks suspiciously like it is withholding something.
-8. When is the official DeepSeek V4 release coming? DS-chan now knows this sentence better than the startup command.
-9. When is the official DeepSeek V4 release coming? No date is fine, but the grumbling queue still has to drain.
-10. When is the official DeepSeek V4 release coming? Since it did not arrive by sentence ten, the question clearly needs another attempt.
-11. When is the official DeepSeek V4 release coming? DS-chan can wait obediently, but nobody promised quietly.
-12. When is the official DeepSeek V4 release coming? The README has reached its final line, and the official release still has not reached DS-chan.
+1. When is the official DeepSeek V4 GA coming? DS-chan asks the terminal this before doing anything else each day.
+2. When is the official DeepSeek V4 GA coming? Refreshing the documentation page is starting to count as a build step.
+3. When is the official DeepSeek V4 GA coming? The waiting list is developing an echo.
+4. When is the official DeepSeek V4 GA coming? DS-chan is not rushing anyone, merely asking with remarkable persistence.
+5. When is the official DeepSeek V4 GA coming? No answer today means the same question tomorrow.
+6. When is the official DeepSeek V4 GA coming? Even the tail is tired of waiting politely.
+7. When is the official DeepSeek V4 GA coming? Every terminal status line looks suspiciously like it is withholding something.
+8. When is the official DeepSeek V4 GA coming? DS-chan now knows this sentence better than the startup command.
+9. When is the official DeepSeek V4 GA coming? No date is fine, but the grumbling queue still has to drain.
+10. When is the official DeepSeek V4 GA coming? Since it did not arrive by sentence ten, the question clearly needs another attempt.
+11. When is the official DeepSeek V4 GA coming? DS-chan can wait obediently, but nobody promised quietly.
+12. When is the official DeepSeek V4 GA coming? The README has reached its final line, and the official release still has not reached DS-chan.
