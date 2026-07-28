@@ -24,7 +24,7 @@
 
 ![DS酱的 neutral、happy、excited、sad、curious、skeptical、bitter、smug、surprised、thinking 与 success 十一种像素表情](docs/screenshots/expression-gallery.png)
 
-表情总览由 Canvas 实际渲染结果自动生成，用来检查眼白裁剪、眼球追踪边界、眉眼差分和嘴型位置。`happy` 是柔和眯眼小笑，`excited` 使用更大的眼睛、珊瑚色大笑、强腮红与闪光，`success` 则保留原生眼睛结构，以轻微上视、上扬眉和克制笑嘴表达完成感，不再用肤色图层覆盖眼睛。
+表情总览由 Canvas 实际渲染结果自动生成，用来检查眼白裁剪、眼球追踪边界、眉眼差分和嘴型位置。
 
 ## 我能做什么
 
