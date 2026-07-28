@@ -121,6 +121,8 @@ docker compose -f docker-compose.prod.yml exec backend alembic -c backend/alembi
 
 所有项目容器统一使用 `whale-girl-agent-` 前缀。开发与生产编排使用同一项目名和数据卷，切换前先执行对应配置的 `down`，不要添加 `-v`，除非确实要永久删除数据库。
 
+> 完整的生产部署教程可参考 [ds-chan-cn.md](ds-chan-cn.md)（DS酱本人编写，中文）
+
 ## 上下文策略
 
 DeepSeek V4 Flash / Pro 的模型目录上下文窗口为 1,000,000 tokens；官方最大输出为 384,000 tokens，本应用单次回答上限为 32,768 tokens。参数依据 2026-07-27 的 [DeepSeek 官方文档](https://api-docs.deepseek.com/) 和 [定价/模型页](https://api-docs.deepseek.com/quick_start/pricing/) 校准。

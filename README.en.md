@@ -119,6 +119,8 @@ docker compose -f docker-compose.prod.yml exec backend alembic -c backend/alembi
 
 Project containers use the `whale-girl-agent-` prefix. Development and production Compose share the same project name and data volumes. Before switching, run `down` with the relevant configuration and do not add `-v` unless you truly intend to erase the database forever.
 
+> For a complete production deployment guide, see [ds-chan-en.md](ds-chan-en.md) (written by DS-chan herself, English)
+
 ## Context policies
 
 The model catalog gives DeepSeek V4 Flash and Pro a 1,000,000-token context window. The official maximum output is 384,000 tokens; this application caps one answer at 32,768 tokens. Parameters were calibrated against the 2026-07-27 [DeepSeek documentation](https://api-docs.deepseek.com/) and [pricing/model page](https://api-docs.deepseek.com/quick_start/pricing/).
