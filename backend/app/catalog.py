@@ -29,7 +29,10 @@ def get_model_catalog() -> list[ModelCatalogEntry]:
             entry = ModelCatalogEntry.model_validate(item)
             entries[entry.id] = entry
     except (OSError, ValueError, TypeError):
-        logger.warning("Model catalog could not be loaded; falling back to server defaults.", exc_info=True)
+        logger.warning(
+            "Model catalog could not be loaded; falling back to server defaults.",
+            exc_info=True,
+        )
         entries = {}
 
     return [
