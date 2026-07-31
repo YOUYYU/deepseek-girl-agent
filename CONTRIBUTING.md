@@ -1,6 +1,6 @@
 # Contributing
 
-DS酱 Agent is maintained in a private repository. Keep contributions inside the documented scope and never submit API keys, passwords, tokens, private prompts, or user data.
+DS酱 Agent is an open-source project. Keep contributions inside the documented scope and never submit API keys, passwords, tokens, private prompts, or user data.
 
 ## Development
 

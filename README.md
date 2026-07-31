@@ -62,8 +62,8 @@ PostgreSQL 保存账号、加密 Key、预设、会话、消息、摘要和 chec
 1. 克隆并进入仓库。
 
    ```bash
-   git clone https://github.com/YOUYYU/whale-girl-agent.git
-   cd whale-girl-agent
+git clone https://github.com/YOUYYU/deepseek-girl-agent.git
+cd deepseek-girl-agent
    ```
 
 2. 生成本地 `.env`。脚本不会覆盖已有文件，也不会打印秘密。

@@ -60,8 +60,8 @@ You need Docker Desktop or Docker Engine with Compose.
 1. Clone the repository.
 
    ```bash
-   git clone https://github.com/YOUYYU/whale-girl-agent.git
-   cd whale-girl-agent
+git clone https://github.com/YOUYYU/deepseek-girl-agent.git
+cd deepseek-girl-agent
    ```
 
 2. Generate a local `.env`. The script does not overwrite an existing file or print secrets.
