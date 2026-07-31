@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. The format is based on Keep a Changelog, and releases follow Semantic Versioning.
 
+## [0.1.1](https://github.com/YOUYYU/deepseek-girl-agent/compare/v0.1.0...v0.1.1) (2026-07-31)
+
+
+### Bug Fixes
+
+* **backend:** wrap long log line to pass ruff E501 ([f044171](https://github.com/YOUYYU/deepseek-girl-agent/commit/f044171f8babc2dd916e86cd66be0f04587ae91e))
+* **backend:** wrap long log line to pass ruff E501 ([4d30cc2](https://github.com/YOUYYU/deepseek-girl-agent/commit/4d30cc2be4f464d2bb358d6c9c923a087e960cba))
+
 ## [Unreleased]
 
 ### Added
